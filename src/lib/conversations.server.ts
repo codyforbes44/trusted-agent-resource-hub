@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { parseTranscript } from "./transcript-parse";
 import { RemoteSession } from "./remote-mcp.server";
+import { remoteContentFileDefaults } from "./remote-content";
 
 type Client = SupabaseClient<Database>;
 export type Source = "inbox" | "pull" | "relay";
@@ -52,7 +53,7 @@ export async function saveKnowledgeSummary(db: Client, ownerId: string, server: 
   const path = `${ownerId}/${crypto.randomUUID()}-${name}`;
   const { error: upErr } = await db.storage.from("agent-files").upload(path, body, { contentType: "text/markdown" });
   if (upErr) throw new Error("Could not save the file.");
-  const { error } = await db.from("files").insert({ owner_id: ownerId, name, folder: server.name, storage_path: path, size_bytes: body.byteLength, mime_type: "text/markdown" });
+  const { error } = await db.from("files").insert({ owner_id: ownerId, name, folder: server.name, storage_path: path, size_bytes: body.byteLength, mime_type: "text/markdown", ...remoteContentFileDefaults() });
   if (error) throw new Error("Could not save the file.");
   return name;
 }
@@ -66,6 +67,6 @@ export async function saveInboxFile(db: Client, ownerId: string, serverName: str
   const path = `${ownerId}/${crypto.randomUUID()}-${name}`;
   const { error: upErr } = await db.storage.from("agent-files").upload(path, body, { contentType: "text/markdown" });
   if (upErr) throw new Error("Could not save the file.");
-  const { error } = await db.from("files").insert({ owner_id: ownerId, name, folder: `${serverName} inbox`, storage_path: path, size_bytes: body.byteLength, mime_type: "text/markdown" });
+  const { error } = await db.from("files").insert({ owner_id: ownerId, name, folder: `${serverName} inbox`, storage_path: path, size_bytes: body.byteLength, mime_type: "text/markdown", ...remoteContentFileDefaults() });
   if (error) throw new Error("Could not save the file.");
 }

@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { EXTERNAL_CONTENT_NOTE } from "@/lib/remote-content";
 
 export const Route = createFileRoute("/_authenticated/remote-servers")({
   validateSearch: (s: Record<string, unknown>): { server?: string } => (typeof s["server"] === "string" ? { server: s["server"] } : {}),
@@ -141,6 +142,7 @@ function RemoteServersPage() {
                 </label>
               </header>
               <div className="space-y-3 p-4 text-xs">
+                <p className="rounded-md border bg-muted/40 px-3 py-2 text-muted-foreground">{EXTERNAL_CONTENT_NOTE}</p>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <StatusBadge status={s.last_status} />
                   <span className="text-muted-foreground">{AUTH_LABEL[s.auth_type as AuthType] ?? s.auth_type}</span>

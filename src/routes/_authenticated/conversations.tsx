@@ -16,6 +16,7 @@ import { PageHeader, EmptyState } from "@/components/hub/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { EXTERNAL_CONTENT_NOTE, remoteContentFileDefaults } from "@/lib/remote-content";
 
 export const Route = createFileRoute("/_authenticated/conversations")({
   validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
@@ -72,7 +73,7 @@ function ConversationsPage() {
       const path = `${u.user.id}/${crypto.randomUUID()}-${name}`;
       const { error } = await supabase.storage.from("agent-files").upload(path, body, { contentType: "text/markdown" });
       if (error) throw error;
-      const { error: e2 } = await supabase.from("files").insert({ owner_id: u.user.id, name, folder: "Conversations", storage_path: path, size_bytes: body.size, mime_type: "text/markdown" });
+      const { error: e2 } = await supabase.from("files").insert({ owner_id: u.user.id, name, folder: "Conversations", storage_path: path, size_bytes: body.size, mime_type: "text/markdown", ...remoteContentFileDefaults() });
       if (e2) throw e2;
       return name;
     },
@@ -105,6 +106,7 @@ function ConversationsPage() {
           </Button>
         ))}
       />
+      <p className="mb-4 rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">{EXTERNAL_CONTENT_NOTE}</p>
       <Input
         type="search"
         className="mb-4 h-10 sm:max-w-sm"

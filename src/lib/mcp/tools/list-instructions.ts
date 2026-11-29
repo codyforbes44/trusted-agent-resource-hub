@@ -1,6 +1,7 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { resolveAgent, log } from "../agent";
+import { wrapUntrustedExternalContent } from "@/lib/remote-content";
 
 export default defineTool({
   name: "list_instructions",
@@ -28,8 +29,18 @@ export default defineTool({
     const { data } = await q;
     const instructions = (data ?? []).map((r) => ({ id: r.id, server: names.get(r.server_id) ?? "", text: r.text, created_at: r.created_at, read: r.read_at !== null }));
     await log(s, "list_instructions", server ?? null, true, `${instructions.length} items`);
+    const byServer = new Map<string, typeof instructions>();
+    for (const instruction of instructions) {
+      byServer.set(instruction.server, [...(byServer.get(instruction.server) ?? []), instruction]);
+    }
+    const text = instructions.length
+      ? [...byServer].map(([serverName, items]) => wrapUntrustedExternalContent(
+        serverName,
+        items.map((i) => `[${i.id}] ${i.server} @ ${i.created_at}:\n${i.text}`).join("\n\n"),
+      )).join("\n\n")
+      : "No new instructions.";
     return {
-      content: [{ type: "text", text: instructions.length ? instructions.map((i) => `[${i.id}] ${i.server} @ ${i.created_at}:\n${i.text}`).join("\n\n") : "No new instructions." }],
+      content: [{ type: "text", text }],
       structuredContent: { instructions },
     };
   },

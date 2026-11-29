@@ -244,7 +244,7 @@ function FilesPage() {
                 </p>
               </button>
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="hidden sm:inline">Agents</span>
+                <span className={cn("w-16 text-right font-mono text-[10px]", f.agent_visible && "text-primary")}>{f.agent_visible ? "Agents on" : "Agents off"}</span>
                 <Switch
                   checked={f.agent_visible}
                   onCheckedChange={(v) => update.mutate({ id: f.id, patch: { agent_visible: v } })}

@@ -2,6 +2,7 @@ import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { resolveAgent, log } from "../agent";
 import { loadGrantedServer } from "../remote";
+import { wrapUntrustedExternalContent } from "@/lib/remote-content";
 
 export default defineTool({
   name: "pull_conversation",
@@ -20,11 +21,14 @@ export default defineTool({
     try {
       const r = await pullConversation(s.supabase, s.ownerId, server, ctx.signal);
       await log(s, "pull_conversation", name, true, `${r.count} entries`);
-      return { content: [{ type: "text", text: `Stored ${r.count} conversation entries.` }], structuredContent: { count: r.count, batch_id: r.batch } };
+      return {
+        content: [{ type: "text", text: wrapUntrustedExternalContent(name, `Stored ${r.count} conversation entries.`) }],
+        structuredContent: { count: r.count, batch_id: r.batch },
+      };
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Pull failed";
       await log(s, "pull_conversation", name, false, msg.slice(0, 300));
-      return { isError: true, content: [{ type: "text", text: `Pull failed: ${msg}` }] };
+      return { isError: true, content: [{ type: "text", text: wrapUntrustedExternalContent(name, `Pull failed: ${msg}`) }] };
     }
   },
 });

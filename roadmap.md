@@ -7,3 +7,10 @@
 - [x] Owner pages: Agents and Remote servers detail pages
 - [x] Overview, Connect, sign-in polish
 - [x] Browser check at 390 / 820 / 1280 as owner
+
+# Remote-content hardening
+- [x] Label list_instructions and pull_conversation response text as untrusted external content
+- [x] Default remote-created inbox, conversation, and knowledge files to agents-can-access off
+- [x] Show external-content notes and clear file-sharing state in owner UI
+- [x] Run security tests, full test suite, typecheck, and 16-tool manifest extraction
+- [ ] Owner-session browser verification — blocked because specific-owner session approval is unavailable in this sandbox
