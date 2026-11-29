@@ -18,20 +18,26 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
-// Logs rejected /mcp sign-ins (reason only, never token values) for the owner's Activity page.
+// Logs every rejected /mcp request (reason only, never token values) for the owner's Activity page,
+// and stamps /mcp responses with the build marker so the serving deployment can be identified.
 const mcpAuthLogMiddleware = createMiddleware().server(async ({ next, request }) => {
   const result = await next();
   try {
     const path = new URL(request.url).pathname;
-    if ((path === "/mcp" || path.startsWith("/mcp/")) && result.response?.status === 401) {
-      const { classifyAuthFailure } = await import("./lib/mcp-auth-rules");
-      const { recordAuthFailure } = await import("./lib/mcp-auth-log.server");
-      await recordAuthFailure(classifyAuthFailure(request.headers.get("authorization")));
+    if (path !== "/mcp" && !path.startsWith("/mcp/")) return result;
+    const res = result.response;
+    if (res.status === 401 || res.status === 403) {
+      const { logRejectedMcpRequest } = await import("./lib/mcp-auth-log.server");
+      await logRejectedMcpRequest(request.headers.get("authorization"), res.status);
     }
+    const { MCP_BUILD_MARKER } = await import("./lib/mcp-auth-rules");
+    const headers = new Headers(res.headers);
+    headers.set("x-hub-mcp-build", MCP_BUILD_MARKER);
+    return { ...result, response: new Response(res.body, { status: res.status, statusText: res.statusText, headers }) };
   } catch {
     // Logging must never change the response.
+    return result;
   }
-  return result;
 });
 
 // Start installs this automatically when src/start.ts is absent; defining the
