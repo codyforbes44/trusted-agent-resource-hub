@@ -106,6 +106,7 @@ export type Database = {
       agents: {
         Row: {
           allow_meta_model: boolean
+          avatar_key: string | null
           client_id: string
           created_at: string
           file_access: string
@@ -119,6 +120,7 @@ export type Database = {
         }
         Insert: {
           allow_meta_model?: boolean
+          avatar_key?: string | null
           client_id: string
           created_at?: string
           file_access?: string
@@ -132,6 +134,7 @@ export type Database = {
         }
         Update: {
           allow_meta_model?: boolean
+          avatar_key?: string | null
           client_id?: string
           created_at?: string
           file_access?: string

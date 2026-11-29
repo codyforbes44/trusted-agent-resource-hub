@@ -99,6 +99,13 @@
       "when": 1795991932577,
       "tag": "0013_activity_agent_tool_created_index",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795996062887,
+      "tag": "0014_agents_avatar_key",
+      "breakpoints": true
     }
   ]
 }

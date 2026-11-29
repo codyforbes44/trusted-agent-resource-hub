@@ -52,3 +52,4 @@ use the editor.
 - Owner and agent pages share `HubShell` + `components/hub/blocks.tsx`; destructive actions confirm. Agent pages are routes under `routes/me/`. Why: one mobile-first layout.
 - `remote_servers` credential columns aren't granted to `authenticated`; server code loads them via `withCreds()` after a user-scoped read proves access. Why: no signed-in user reads credentials.
 - Owner console (`agent-console.functions.ts`) acts for one agent with that agent's grants/caps; logs `console: <action>`. Why: never more than the agent may do.
+- Live voice (`/api/live`, `src/lib/live-relay.server.ts`): relay verifies the owner token + non-revoked agent before a paid session; voice tools reuse `agent-console.server.ts`. Avatars: `public/videos/<agents.avatar_key>*`. Why: voice never exceeds the agent's grants.
