@@ -471,6 +471,33 @@
           "additionalProperties": false
         },
         "outputSchema": null
+      },
+      {
+        "name": "pull_conversation",
+        "title": "Pull conversation",
+        "description": "Ask a companion remote server (such as Ani) for its recent voice conversation transcript and store it in the hub's Conversations. Needs the server's `ask` tool granted.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "server": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "Server name from list_remote_servers."
+            }
+          },
+          "required": [
+            "server"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
       }
     ]
   }

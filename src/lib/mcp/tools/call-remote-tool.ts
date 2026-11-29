@@ -38,6 +38,13 @@ export default defineTool({
       const r = await session.callTool(tool, callArgs);
       await log(s, "call_remote_tool", resource, !r.isError, `${Date.now() - started} ms${r.isError ? " · remote error" : ""}`);
       const text = r.text || "(empty result)";
+      if ((tool === "ask" || tool === "say") && !r.isError) {
+        // Keep what agents exchange with a companion in Conversations.
+        const said = typeof callArgs["text"] === "string" ? callArgs["text"] : JSON.stringify(callArgs);
+        const { storeTranscript } = await import("../../conversations.server");
+        await storeTranscript(s.supabase, s.ownerId, server.id, `${s.agent.name.replace(/[^\w .'-]/g, "").slice(0, 40) || "Agent"}: ${said}`, "relay").catch(() => null);
+        if (tool === "ask" && r.text) await storeTranscript(s.supabase, s.ownerId, server.id, r.text, "relay", serverName.slice(0, 40)).catch(() => null);
+      }
       if (save_result_as && !r.isError) {
         const id = await saveResult(s, resource, save_result_as, r.text, save_folder);
         return { content: [{ type: "text", text }, { type: "text", text: `Saved as ${save_result_as} (id ${id}).` }], structuredContent: { saved_file_id: id } };

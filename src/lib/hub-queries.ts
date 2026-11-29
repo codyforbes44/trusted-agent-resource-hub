@@ -84,3 +84,15 @@ export const instructionsQuery = (serverId: string) =>
     },
     refetchInterval: 15_000,
   });
+
+async function fetchConversations() {
+  const { data, error } = await supabase
+    .from("conversation_entries")
+    .select("id, server_id, batch_id, speaker, spoken_at, text, source, remote_servers(name)")
+    .order("spoken_at", { ascending: true })
+    .limit(2000);
+  if (error) throw error;
+  return data;
+}
+export type ConversationRow = Awaited<ReturnType<typeof fetchConversations>>[number];
+export const conversationsQuery = queryOptions({ queryKey: ["conversations"], queryFn: fetchConversations, refetchInterval: 15_000 });

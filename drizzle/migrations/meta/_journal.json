@@ -43,6 +43,13 @@
       "when": 1795980925105,
       "tag": "0005_remote_instructions_reader_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795981451707,
+      "tag": "0006_conversation_entries",
+      "breakpoints": true
     }
   ]
 }

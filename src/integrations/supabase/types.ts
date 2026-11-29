@@ -154,6 +154,50 @@ export type Database = {
         }
         Relationships: []
       }
+      conversation_entries: {
+        Row: {
+          batch_id: string
+          created_at: string
+          id: string
+          owner_id: string
+          server_id: string
+          source: string
+          speaker: string
+          spoken_at: string
+          text: string
+        }
+        Insert: {
+          batch_id: string
+          created_at?: string
+          id?: string
+          owner_id: string
+          server_id: string
+          source?: string
+          speaker?: string
+          spoken_at?: string
+          text: string
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          server_id?: string
+          source?: string
+          speaker?: string
+          spoken_at?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_entries_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "remote_servers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       files: {
         Row: {
           agent_visible: boolean

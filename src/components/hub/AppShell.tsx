@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { Activity, Bot, FileStack, Hexagon, KeyRound, LayoutDashboard, LogOut, Network, Plug, Search } from "lucide-react";
+import { Activity, Bot, FileStack, Hexagon, KeyRound, LayoutDashboard, LogOut, MessagesSquare, Network, Plug, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   CommandDialog,
@@ -19,6 +19,7 @@ const NAV = [
   { to: "/secrets", label: "Secrets", icon: KeyRound },
   { to: "/agents", label: "Agents", icon: Bot },
   { to: "/remote-servers", label: "Remote servers", icon: Network },
+  { to: "/conversations", label: "Conversations", icon: MessagesSquare },
   { to: "/activity", label: "Activity", icon: Activity },
   { to: "/connect", label: "Connect", icon: Plug },
 ] as const;

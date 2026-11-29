@@ -26,6 +26,8 @@ export const Route = createFileRoute("/api/public/inbox/$serverId")({
         if ((count ?? 0) >= INBOX_MAX_PER_HOUR) return reply(429, "Too many messages");
         const { error } = await supabaseAdmin.from("remote_instructions").insert({ owner_id: s.owner_id, server_id: s.id, text: parsed.data.text });
         if (error) return reply(500, "Could not store");
+        const { storeTranscript } = await import("@/lib/conversations.server");
+        await storeTranscript(supabaseAdmin, s.owner_id, s.id, parsed.data.text, "inbox").catch((e) => console.error("inbox transcript", e));
         return reply(200, "ok");
       },
     },
