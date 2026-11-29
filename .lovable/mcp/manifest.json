@@ -190,7 +190,7 @@
       {
         "name": "get_secret",
         "title": "Get secret value",
-        "description": "Return a secret's value by name, only if the owner granted this agent that secret.",
+        "description": "Return a secret's value by name, only if the owner granted this agent that secret. Some secrets are protected and never shared.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
