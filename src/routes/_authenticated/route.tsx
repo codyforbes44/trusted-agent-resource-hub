@@ -10,6 +10,10 @@ export const Route = createFileRoute("/_authenticated")({
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/login", search: { next: location.href } });
     const { data: isOwner } = await supabase.rpc("is_owner");
+    if (!isOwner) {
+      const { data: agent } = await supabase.from("agents").select("id").eq("user_id", data.user.id).maybeSingle();
+      if (agent) throw redirect({ to: "/me" });
+    }
     return { email: data.user.email ?? "", isOwner: !!isOwner };
   },
   component: Layout,

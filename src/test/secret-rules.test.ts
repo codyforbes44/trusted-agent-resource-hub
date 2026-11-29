@@ -27,3 +27,22 @@ describe("get_secret denylist", () => {
     expect(logs).toEqual([[true, undefined]]);
   });
 });
+
+describe("agent dashboard access", () => {
+  it("refuses an ungranted secret", async () => {
+    const logs: Array<[boolean, string | undefined]> = [];
+    const d = { ...deps(logs), isGranted: async () => false };
+    expect(await getSecretForAgent("OTHER_KEY", d)).toEqual({ ok: false, reason: "not_granted" });
+    expect(logs).toEqual([[false, "Not granted"]]);
+  });
+  it("sends revoked agents to the revoked page and unlinked accounts to the notice", async () => {
+    const { dashboardAccess, fileActions } = await import("@/lib/agent-dashboard-rules");
+    expect(dashboardAccess(false, { revoked: true })).toBe("revoked");
+    expect(dashboardAccess(false, { revoked: false })).toBe("agent");
+    expect(dashboardAccess(false, null)).toBe("none");
+    expect(dashboardAccess(true, null)).toBe("owner");
+    expect(fileActions("none")).toEqual({ read: false, write: false });
+    expect(fileActions("read")).toEqual({ read: true, write: false });
+    expect(fileActions("write")).toEqual({ read: true, write: true });
+  });
+});

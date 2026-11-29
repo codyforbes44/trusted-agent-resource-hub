@@ -466,6 +466,15 @@ export type Database = {
         Args: { _instructions?: boolean }
         Returns: string[]
       }
+      my_auth_failures: {
+        Args: never
+        Returns: {
+          client_id: string
+          created_at: string
+          id: string
+          reason: string
+        }[]
+      }
       my_file_access: { Args: never; Returns: string }
       my_secret_ids: { Args: never; Returns: string[] }
       owner_exists: { Args: never; Returns: boolean }
