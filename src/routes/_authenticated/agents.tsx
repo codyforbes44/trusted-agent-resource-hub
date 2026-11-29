@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { isProtectedSecret } from "@/lib/secret-rules";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/agents")({
@@ -254,14 +255,18 @@ function AgentCard({
             <p className="text-xs text-muted-foreground">No secrets in the vault yet.</p>
           ) : (
             <ul className="flex flex-wrap gap-1.5">
-              {secrets.map((s) => (
+              {secrets.map((s) => {
+                const locked = isProtectedSecret(s.name);
+                return (
                 <li key={s.id}>
-                  <label className={cn("flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[11px]", granted.has(s.id) ? "border-primary/50 bg-primary/10 text-primary" : "text-muted-foreground")}>
-                    <Checkbox className="size-3.5" checked={granted.has(s.id)} onCheckedChange={(v) => onGrant(s.id, v === true)} />
+                  <label title={locked ? "Protected - never shared with agents" : undefined} className={cn("flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[11px]", locked ? "cursor-not-allowed opacity-60 text-muted-foreground" : "cursor-pointer", !locked && granted.has(s.id) ? "border-primary/50 bg-primary/10 text-primary" : "text-muted-foreground")}>
+                    <Checkbox className="size-3.5" disabled={locked} checked={!locked && granted.has(s.id)} onCheckedChange={(v) => { if (!locked) onGrant(s.id, v === true); }} />
                     {s.name}
+                    {locked && <span className="font-sans text-[10px]">· Protected - never shared with agents</span>}
                   </label>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </div>
