@@ -8,7 +8,11 @@ export async function resolveAgent(ctx: ToolContext) {
   if (!ctx.isAuthenticated()) throw new ToolError("Not authenticated.");
   const userId = ctx.getUserId();
   const clientId = ctx.getClientId();
-  if (!userId || !clientId) throw new ToolError("Missing caller identity.");
+  if (!userId || !clientId) {
+    const { recordAuthFailure } = await import("../mcp-auth-log.server");
+    await recordAuthFailure({ reason: "missing_client_claim", clientId: clientId ?? null, account: userId ?? null }, "tool layer");
+    throw new ToolError("Missing caller identity.");
+  }
   const supabase = supabaseForUser(ctx);
 
   const { data: isOwner } = await supabase.rpc("is_owner");
@@ -53,7 +57,12 @@ async function resolveAgentAccount(supabase: ReturnType<typeof supabaseForUser>,
     await recordAuthFailure({ reason: "unknown_agent", clientId: null, account: u.user?.email ?? userId });
     throw new ToolError("This account is not linked to an agent on this hub. Ask the owner to add it on the Agents page.");
   }
-  if (agent.revoked) throw new ToolError("This agent's access has been revoked by the owner.");
+  if (agent.revoked) {
+    const { recordAuthFailure } = await import("../mcp-auth-log.server");
+    const { data: u } = await supabase.auth.getUser();
+    await recordAuthFailure({ reason: "agent_revoked", clientId: agent.client_id, account: u.user?.email ?? userId }, `agent=${agent.name}`);
+    throw new ToolError("This agent's access has been revoked by the owner.");
+  }
   await supabase.rpc("touch_my_agent");
   return { supabase, ownerId: agent.owner_id, agent };
 }

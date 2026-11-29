@@ -7,6 +7,7 @@ export type AuthFailureReason =
   | "wrong_audience"
   | "missing_client_claim"
   | "unknown_agent"
+  | "agent_revoked"
   | "rejected_other";
 
 export type AuthFailure = { reason: AuthFailureReason; clientId: string | null; account: string | null; issuer?: string | null };
