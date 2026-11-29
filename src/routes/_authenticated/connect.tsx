@@ -29,7 +29,7 @@ function CopyBlock({ text }: { text: string }) {
       <button
         aria-label="Copy"
         onClick={() => { navigator.clipboard.writeText(text); toast.success("Copied"); }}
-        className="absolute right-2 top-2 rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="absolute right-1 top-1 flex size-10 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
       >
         <Copy className="size-3.5" />
       </button>
@@ -46,7 +46,7 @@ function ConnectPage() {
     <>
       <PageHeader eyebrow="Integrate" title="Connect an agent" description="Point any MCP-capable AI client at your server. On first connect you'll be asked to sign in and approve it." />
 
-      <section className="rounded-lg border bg-card p-5">
+      <section className="rounded-lg border bg-card p-4 sm:p-5">
         <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">MCP server URL</p>
         <div className="mt-2"><CopyBlock text={url} /></div>
         <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">

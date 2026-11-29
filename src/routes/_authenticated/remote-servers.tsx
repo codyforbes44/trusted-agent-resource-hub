@@ -1,11 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
 import { formatWhen } from "@/lib/when";
-import { BookUser, CircleAlert, CircleCheck, Copy, Inbox, KeyRound, LogIn, Network, Pencil, Plus, RefreshCw, Trash2, Unplug } from "lucide-react";
+import { ArrowLeft, ChevronRight, BookUser, CircleAlert, CircleCheck, Copy, Inbox, KeyRound, LogIn, Network, Pencil, Plus, RefreshCw, Trash2, Unplug } from "lucide-react";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { instructionsQuery, remoteServersQuery, savedAnswersQuery, type RemoteServerRow } from "@/lib/hub-queries";
@@ -26,6 +26,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/remote-servers")({
+  validateSearch: (s: Record<string, unknown>): { server?: string } => (typeof s["server"] === "string" ? { server: s["server"] } : {}),
   head: () => pageHead("Remote servers", "Outside MCP servers the hub relays to your agents."),
   loader: ({ context }) => context.queryClient.ensureQueryData(remoteServersQuery),
   component: RemoteServersPage,
@@ -36,6 +37,8 @@ const AUTH_LABEL: Record<AuthType, string> = { none: "No sign-in", bearer: "Bear
 
 function RemoteServersPage() {
   const { data: servers } = useSuspenseQuery(remoteServersQuery);
+  const { server: selectedId } = Route.useSearch();
+  const selected = selectedId ? servers.filter((s) => s.id === selectedId) : [];
   const qc = useQueryClient();
   const [editing, setEditing] = useState<RemoteServerRow | "new" | null>(null);
   const [deleting, setDeleting] = useState<RemoteServerRow | null>(null);
@@ -96,9 +99,36 @@ function RemoteServersPage() {
       />
       {servers.length === 0 ? (
         <EmptyState icon={Network} title="No remote servers yet" body="Add a server's address and sign-in key, test it, then choose which agents may use it on the Agents page." action={<Button size="sm" onClick={() => setEditing("new")}><Plus /> Add server</Button>} />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+      ) : !selectedId ? (
+        <ul className="divide-y rounded-lg border bg-card">
           {servers.map((s) => (
+            <li key={s.id}>
+              <Link to="/remote-servers" search={{ server: s.id }} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary/40", !s.enabled && "opacity-70")}>
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{s.name}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+                    <StatusBadge status={s.last_status} />
+                    <span className="text-muted-foreground">{s.enabled ? "On" : "Off"}</span>
+                    <span className="text-muted-foreground">{s.tools.length} tools</span>
+                    <span className="text-muted-foreground">{s.agent_remote_grants.length} agent{s.agent_remote_grants.length === 1 ? "" : "s"}</span>
+                  </p>
+                </div>
+                <ChevronRight className="size-4 text-muted-foreground" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : selected.length === 0 ? (
+        <div className="py-16 text-center">
+          <p className="text-sm text-muted-foreground">This server no longer exists.</p>
+          <Link to="/remote-servers" className="mt-3 inline-block text-sm text-primary">Back to remote servers</Link>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-2xl">
+          <Link to="/remote-servers" className="mb-4 inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-4" /> All remote servers
+          </Link>
+          {selected.map((s) => (
             <article key={s.id} className={cn("rounded-lg border bg-card", !s.enabled && "opacity-70")}>
               <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b p-4">
                 <div className="min-w-0">
@@ -141,12 +171,12 @@ function RemoteServersPage() {
               <InboxPanel server={s} onChanged={refresh} />
               {(s.inbox_enabled || s.tools.some((t) => t.name === "ask")) && <CapabilitiesPanel server={s} />}
               <footer className="flex flex-wrap gap-2 border-t p-3">
-                <Button size="sm" variant="outline" disabled={testMut.isPending && testMut.variables === s.id} onClick={() => testMut.mutate(s.id)}>
+                <Button size="sm" variant="outline" className="min-h-10" disabled={testMut.isPending && testMut.variables === s.id} onClick={() => testMut.mutate(s.id)}>
                   <RefreshCw className={cn(testMut.isPending && testMut.variables === s.id && "animate-spin")} /> Test & refresh tools
                 </Button>
                 {s.tools.some((t) => t.name === "ask") && <KnowledgeButton id={s.id} name={s.name} />}
-                <Button size="sm" variant="ghost" onClick={() => setEditing(s)}><Pencil /> Edit</Button>
-                <Button size="sm" variant="ghost" onClick={() => setDeleting(s)}><Trash2 /> Remove</Button>
+                <Button size="sm" variant="ghost" className="min-h-10" onClick={() => setEditing(s)}><Pencil /> Edit</Button>
+                <Button size="sm" variant="ghost" className="min-h-10" onClick={() => setDeleting(s)}><Trash2 /> Remove</Button>
               </footer>
             </article>
           ))}

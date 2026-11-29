@@ -126,11 +126,11 @@ function Consent() {
       </p>
 
       {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
-      <div className="mt-6 grid grid-cols-2 gap-2">
-        <Button variant="outline" disabled={!!busy} onClick={() => decide(false)}>
+      <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Button variant="outline" className="h-11 sm:order-none order-2" disabled={!!busy} onClick={() => decide(false)}>
           {busy === "deny" && <Loader2 className="animate-spin" />} Cancel connection
         </Button>
-        <Button disabled={!!busy} onClick={() => decide(true)}>
+        <Button className="h-11" disabled={!!busy} onClick={() => decide(true)}>
           {busy === "approve" && <Loader2 className="animate-spin" />} Approve
         </Button>
       </div>

@@ -14,6 +14,7 @@ import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { PageHeader, EmptyState } from "@/components/hub/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isProtectedSecret } from "@/lib/secret-rules";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,6 +23,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/secrets")({
+  validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
   head: () => pageHead("Secrets", "Encrypted secrets your agents can read only when you allow it."),
   loader: ({ context }) =>
     Promise.all([context.queryClient.ensureQueryData(secretsQuery), context.queryClient.ensureQueryData(agentsQuery)]),
@@ -37,6 +39,10 @@ function SecretsPage() {
   const [deleting, setDeleting] = useState<SecretRow | null>(null);
   const [revealed, setRevealed] = useState<Record<string, string>>({});
   const reveal = useServerFn(revealSecret);
+  const { q = "" } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const needle = q.trim().toLowerCase();
+  const shownSecrets = needle ? secrets.filter((s) => `${s.name} ${s.description ?? ""}`.toLowerCase().includes(needle)) : secrets;
 
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["secrets"] }), qc.invalidateQueries({ queryKey: ["agents"] })]);
 
@@ -109,23 +115,31 @@ function SecretsPage() {
       {secrets.length === 0 ? (
         <EmptyState icon={KeyRound} title="Vault is empty" body="Store API keys, tokens and credentials here, then choose which agents may read each one." action={<Button size="sm" onClick={() => setAdding(true)}><Plus /> Add a secret</Button>} />
       ) : (
+        <>
+        {secrets.length > 5 && (
+          <Input
+            type="search" aria-label="Search secrets" placeholder="Search secrets" className="mb-3 h-10 sm:max-w-sm" value={q}
+            onChange={(e) => navigate({ search: e.target.value ? { q: e.target.value } : {}, replace: true })}
+          />
+        )}
+        {shownSecrets.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No secrets match.</p>}
         <ul className="space-y-2">
-          {secrets.map((s) => {
+          {shownSecrets.map((s) => {
             const granted = new Set(s.secret_grants.map((g) => g.agent_id));
             const value = revealed[s.id];
             return (
               <li key={s.id} className="rounded-lg border bg-card p-4">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-sm font-medium">{s.name}</p>
+                    <p className="flex min-w-0 items-center gap-2 font-mono text-sm font-medium"><span className="truncate">{s.name}</span>{isProtectedSecret(s.name) && <span className="shrink-0 rounded-full border border-warning/40 px-1.5 py-0.5 font-sans text-[10px] text-warning">Protected</span>}</p>
                     {s.description && <p className="mt-0.5 truncate text-xs text-muted-foreground">{s.description}</p>}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <Button variant="ghost" size="icon" aria-label={value !== undefined ? `Hide ${s.name}` : `Reveal ${s.name}`} onClick={() => toggleReveal(s)}>
+                    <Button variant="ghost" size="icon" className="size-10" aria-label={value !== undefined ? `Hide ${s.name}` : `Reveal ${s.name}`} onClick={() => toggleReveal(s)}>
                       {value !== undefined ? <EyeOff /> : <Eye />}
                     </Button>
-                    <Button variant="ghost" size="icon" aria-label={`Rotate ${s.name}`} onClick={() => setRotating(s)}><RotateCw /></Button>
-                    <Button variant="ghost" size="icon" aria-label={`Delete ${s.name}`} onClick={() => setDeleting(s)}><Trash2 /></Button>
+                    <Button variant="ghost" size="icon" className="size-10" aria-label={`Rotate ${s.name}`} onClick={() => setRotating(s)}><RotateCw /></Button>
+                    <Button variant="ghost" size="icon" className="size-10" aria-label={`Delete ${s.name}`} onClick={() => setDeleting(s)}><Trash2 /></Button>
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-background px-3 py-2">
@@ -171,6 +185,7 @@ function SecretsPage() {
             );
           })}
         </ul>
+        </>
       )}
 
       <AddSecretDialog open={adding} onOpenChange={setAdding} onDone={refresh} />

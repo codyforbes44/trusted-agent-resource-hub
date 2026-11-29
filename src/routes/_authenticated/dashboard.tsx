@@ -37,7 +37,7 @@ function Dashboard() {
     { label: "Files", value: files.length, sub: formatBytes(totalBytes), icon: FileStack, to: "/files" as const },
     { label: "Secrets", value: secrets.length, sub: "encrypted at rest", icon: KeyRound, to: "/secrets" as const },
     { label: "Agents", value: active, sub: `${agents.length - active} revoked`, icon: Bot, to: "/agents" as const },
-    { label: "Calls · 24h", value: calls24h, sub: `${activity.filter((a) => !a.ok).length} denied total`, icon: Activity, to: "/activity" as const },
+    { label: "Calls · 24h", value: calls24h, sub: `${failures.filter((f) => new Date(f.created_at).getTime() > dayAgo).length} failed sign-ins · 24h`, icon: Activity, to: "/activity" as const },
   ];
 
   return (
@@ -62,13 +62,13 @@ function Dashboard() {
               <span className="font-mono text-[11px] uppercase tracking-wider">{s.label}</span>
               <s.icon className="size-4 group-hover:text-primary" />
             </div>
-            <p className="mt-3 font-mono text-3xl font-semibold tabular-nums">{s.value}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{s.sub}</p>
+            <p className="mt-2 font-mono text-2xl font-semibold tabular-nums sm:mt-3 sm:text-3xl">{s.value}</p>
+            <p className="mt-1 truncate text-xs text-muted-foreground">{s.sub}</p>
           </Link>
         ))}
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-6 grid gap-6 sm:mt-10 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
@@ -91,7 +91,7 @@ function Dashboard() {
             <ul className="space-y-2">
               {agents.slice(0, 6).map((a) => (
                 <li key={a.id}>
-                  <Link to="/agents" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border bg-card px-3 py-2.5 hover:border-primary/40">
+                  <Link to="/agents/$agentId" params={{ agentId: a.id }} className="grid min-h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border bg-card px-3 py-2.5 hover:border-primary/40">
                     <Bot className="size-4 text-muted-foreground" />
                     <span className="truncate text-sm">{a.name}</span>
                     <span className={a.revoked ? "font-mono text-[10px] text-destructive" : "font-mono text-[10px] text-success"}>

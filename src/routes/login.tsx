@@ -109,14 +109,14 @@ function LoginPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input id="email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" className="h-11 text-base sm:text-sm" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input id="password" type="password" className="h-11 text-base sm:text-sm" autoComplete={mode === "signin" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-              <Button type="submit" className="w-full" disabled={busy}>
+              <Button type="submit" className="h-11 w-full" disabled={busy}>
                 {busy && <Loader2 className="animate-spin" />}
                 {mode === "signin" ? "Sign in" : "Create owner account"}
               </Button>
