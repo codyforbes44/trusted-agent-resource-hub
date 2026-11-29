@@ -9,7 +9,7 @@ export async function loadGrantedServer(s: AgentSession, serverName: string, too
     .eq("name", serverName)
     .maybeSingle();
   const { data: grant } = server
-    ? await s.supabase.from("agent_remote_grants").select("allowed_tools").eq("agent_id", s.agent.id).eq("server_id", server.id).maybeSingle()
+    ? await s.supabase.from("agent_remote_grants").select("allowed_tools, allow_files").eq("agent_id", s.agent.id).eq("server_id", server.id).maybeSingle()
     : { data: null };
   if (!server || !grant) {
     await log(s, tool, serverName, false, "Server not granted");
@@ -20,5 +20,5 @@ export async function loadGrantedServer(s: AgentSession, serverName: string, too
     throw new ToolError(`Remote server "${serverName}" is turned off by the owner.`);
   }
   const allowed = grant.allowed_tools;
-  return { server, isToolAllowed: (name: string) => allowed === null || allowed.includes(name) };
+  return { server, allowFiles: grant.allow_files, isToolAllowed: (name: string) => allowed === null || allowed.includes(name) };
 }

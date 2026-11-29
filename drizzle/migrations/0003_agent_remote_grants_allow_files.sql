@@ -1,0 +1,1 @@
+ALTER TABLE public.agent_remote_grants ADD COLUMN allow_files boolean NOT NULL DEFAULT false;

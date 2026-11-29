@@ -61,6 +61,7 @@ export type Database = {
       agent_remote_grants: {
         Row: {
           agent_id: string
+          allow_files: boolean
           allowed_tools: string[] | null
           created_at: string
           owner_id: string
@@ -68,6 +69,7 @@ export type Database = {
         }
         Insert: {
           agent_id: string
+          allow_files?: boolean
           allowed_tools?: string[] | null
           created_at?: string
           owner_id: string
@@ -75,6 +77,7 @@ export type Database = {
         }
         Update: {
           agent_id?: string
+          allow_files?: boolean
           allowed_tools?: string[] | null
           created_at?: string
           owner_id?: string

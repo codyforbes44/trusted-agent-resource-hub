@@ -285,7 +285,7 @@
       {
         "name": "call_remote_tool",
         "title": "Call remote tool",
-        "description": "Run a permitted tool on a granted remote MCP server through the hub and return its result.",
+        "description": "Run a permitted tool on a granted remote MCP server through the hub and return its result. Optionally attach stored files by name.",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": true,
@@ -314,6 +314,30 @@
                 "type": "string"
               },
               "additionalProperties": {}
+            },
+            "files": {
+              "description": "Stored files to send: each puts a file (name or id from list_files) into the named argument. Text files arrive as text; others as { name, mimeType, base64 }. Needs the owner's permission.",
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "argument": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "file": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "argument",
+                  "file"
+                ]
+              }
             }
           },
           "required": [

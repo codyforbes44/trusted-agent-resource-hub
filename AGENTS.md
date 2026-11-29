@@ -37,3 +37,4 @@ use the editor.
 - Sign-in is email/password at `/login`, which must honour the `next` param (OAuth consent return). Protected pages live under `src/routes/_authenticated/`.
 - WebMCP browser tools are read/filter only and wrapped with `runWebMCPTool`.
 - Remote MCP relay: owner-added servers live in `remote_servers` (token encrypted in `ciphertext`, never selected into the browser); per-agent access in `agent_remote_grants` (`allowed_tools` null = all). The hub calls remote servers from server code (`src/lib/remote-mcp.server.ts`) and MCP handlers enforce grants + log every call. Why: agents never see remote credentials and RLS cannot distinguish agents.
+- Sending stored files to remote servers (`call_remote_tool` `files`) is gated by `agent_remote_grants.allow_files` plus the agent file permissions, checked in `src/lib/mcp/file-forward-rules.ts` and logged per file. Why: files leave the hub only with explicit per-agent, per-server consent.

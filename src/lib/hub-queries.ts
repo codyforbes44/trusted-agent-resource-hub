@@ -61,7 +61,7 @@ export type CachedRemoteTool = { name: string; description: string; readOnly: bo
 async function fetchRemoteServers() {
   const { data, error } = await supabase
     .from("remote_servers")
-    .select("id, name, url, auth_type, header_name, enabled, last_status, last_error, last_checked_at, cached_tools, created_at, agent_remote_grants(agent_id, allowed_tools)")
+    .select("id, name, url, auth_type, header_name, enabled, last_status, last_error, last_checked_at, cached_tools, created_at, agent_remote_grants(agent_id, allowed_tools, allow_files)")
     .order("name");
   if (error) throw error;
   return data.map((s) => ({ ...s, tools: (Array.isArray(s.cached_tools) ? s.cached_tools : []) as unknown as CachedRemoteTool[] }));

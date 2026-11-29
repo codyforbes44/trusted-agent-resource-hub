@@ -1,3 +1,4 @@
+import { Switch } from "@/components/ui/switch";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -75,6 +76,15 @@ function AgentsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const remoteFiles = useMutation({
+    mutationFn: async ({ agentId, serverId, on }: { agentId: string; serverId: string; on: boolean }) => {
+      const { error } = await supabase.from("agent_remote_grants").update({ allow_files: on }).eq("agent_id", agentId).eq("server_id", serverId);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["remote-servers"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("agents").delete().eq("id", id);
@@ -122,6 +132,7 @@ function AgentsPage() {
               onGrant={(secretId, on) => grant.mutate({ agentId: a.id, secretId, on })}
               remoteServers={remoteServers}
               onRemoteGrant={(serverId, allowed) => remoteGrant.mutate({ agentId: a.id, serverId, allowed })}
+              onRemoteFiles={(serverId, on) => remoteFiles.mutate({ agentId: a.id, serverId, on })}
               onDelete={() => setDeleting(a)}
             />
           ))}
@@ -153,6 +164,7 @@ function AgentCard({
   onGrant,
   remoteServers,
   onRemoteGrant,
+  onRemoteFiles,
   onDelete,
 }: {
   agent: AgentRow;
@@ -161,6 +173,7 @@ function AgentCard({
   onGrant: (secretId: string, on: boolean) => void;
   remoteServers: RemoteServerRow[];
   onRemoteGrant: (serverId: string, allowed: string[] | null | false) => void;
+  onRemoteFiles: (serverId: string, on: boolean) => void;
   onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -241,7 +254,7 @@ function AgentCard({
           )}
         </div>
 
-        <RemoteAccess agentId={agent.id} agentName={agent.name} servers={remoteServers} onChange={onRemoteGrant} />
+        <RemoteAccess agentId={agent.id} agentName={agent.name} servers={remoteServers} onChange={onRemoteGrant} onFiles={onRemoteFiles} />
       </div>
 
       <footer className="flex flex-wrap gap-2 border-t p-3">
@@ -261,11 +274,13 @@ function RemoteAccess({
   agentName,
   servers,
   onChange,
+  onFiles,
 }: {
   agentId: string;
   agentName: string;
   servers: RemoteServerRow[];
   onChange: (serverId: string, allowed: string[] | null | false) => void;
+  onFiles: (serverId: string, on: boolean) => void;
 }) {
   return (
     <div>
@@ -292,6 +307,12 @@ function RemoteAccess({
                     </label>
                   )}
                 </div>
+                {g && (
+                  <label className="mt-2 flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <Switch className="scale-75" checked={g.allow_files} onCheckedChange={(v) => onFiles(s.id, v)} aria-label={`Let ${agentName} send my files to ${s.name}`} />
+                    May send my files to this server
+                  </label>
+                )}
                 {g && allowed !== null && allowed !== undefined && (
                   <ul className="mt-2 flex flex-wrap gap-1.5">
                     {s.tools.map((t) => {

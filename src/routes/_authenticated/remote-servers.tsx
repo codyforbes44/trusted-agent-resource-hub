@@ -111,6 +111,9 @@ function RemoteServersPage() {
                   <StatusBadge status={s.last_status} />
                   <span className="text-muted-foreground">{AUTH_LABEL[s.auth_type as AuthType] ?? s.auth_type}</span>
                   <span className="text-muted-foreground">{s.agent_remote_grants.length} agent{s.agent_remote_grants.length === 1 ? "" : "s"} allowed</span>
+                  {s.agent_remote_grants.some((g) => g.allow_files) && (
+                    <span className="text-muted-foreground">· files allowed for {s.agent_remote_grants.filter((g) => g.allow_files).length}</span>
+                  )}
                   {s.last_checked_at && <span className="text-muted-foreground">checked {formatDistanceToNow(new Date(s.last_checked_at), { addSuffix: true })}</span>}
                 </div>
                 {s.last_status === "error" && s.last_error && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-destructive">{s.last_error}</p>}
