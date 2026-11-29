@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Activity, ArrowUpRight, Bot, FileStack, KeyRound, Plug, Upload } from "lucide-react";
-import { activityQuery, agentsQuery, filesQuery, formatBytes, secretsQuery } from "@/lib/hub-queries";
+import { activityQuery, agentsQuery, authFailuresQuery, filesQuery, formatBytes, secretsQuery } from "@/lib/hub-queries";
 import { PageHeader, EmptyState } from "@/components/hub/AppShell";
 import { ActivityList } from "@/components/hub/ActivityList";
 import { Button } from "@/components/ui/button";
+import { mergeActivity } from "@/lib/activity-merge";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       context.queryClient.ensureQueryData(secretsQuery),
       context.queryClient.ensureQueryData(agentsQuery),
       context.queryClient.ensureQueryData(activityQuery(200)),
+      context.queryClient.ensureQueryData(authFailuresQuery),
     ]),
   component: Dashboard,
 });
@@ -24,6 +26,8 @@ function Dashboard() {
   const { data: secrets } = useSuspenseQuery(secretsQuery);
   const { data: agents } = useSuspenseQuery(agentsQuery);
   const { data: activity } = useSuspenseQuery(activityQuery(200));
+  const { data: failures } = useSuspenseQuery(authFailuresQuery);
+  const recent = mergeActivity(activity, failures);
   const dayAgo = Date.now() - 86_400_000;
   const calls24h = activity.filter((a) => new Date(a.created_at).getTime() > dayAgo).length;
   const active = agents.filter((a) => !a.revoked).length;
@@ -74,8 +78,8 @@ function Dashboard() {
               All activity <ArrowUpRight className="size-3" />
             </Link>
           </div>
-          {activity.length ? (
-            <ActivityList rows={activity.slice(0, 8)} />
+          {recent.length ? (
+            <ActivityList rows={recent.slice(0, 8)} />
           ) : (
             <EmptyState icon={Activity} title="No agent calls yet" body="Once an agent connects and uses a tool, every call shows up here." />
           )}

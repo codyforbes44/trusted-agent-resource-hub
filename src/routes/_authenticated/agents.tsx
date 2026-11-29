@@ -4,7 +4,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useState } from "react";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
-import { formatDistanceToNow } from "date-fns";
+import { Timestamp } from "@/components/hub/Timestamp";
 import { Bot, Check, KeyRound, Network, Pencil, Plug, ShieldOff, ShieldCheck, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { agentsQuery, remoteServersQuery, secretsQuery, type AgentRow, type RemoteServerRow } from "@/lib/hub-queries";
@@ -228,12 +228,12 @@ function AgentCard({
       <div className="space-y-4 p-4">
         <dl className="grid grid-cols-2 gap-3 text-xs">
           <div>
-            <dt className="text-muted-foreground">Connected</dt>
-            <dd className="font-mono">{formatDistanceToNow(new Date(agent.created_at), { addSuffix: true })}</dd>
+            <dt className="text-muted-foreground">Created</dt>
+            <dd className="font-mono"><Timestamp iso={agent.created_at} /></dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Last seen</dt>
-            <dd className="font-mono">{agent.last_seen_at ? formatDistanceToNow(new Date(agent.last_seen_at), { addSuffix: true }) : "never"}</dd>
+            <dd className="font-mono">{agent.last_seen_at ? <Timestamp iso={agent.last_seen_at} /> : "never"}</dd>
           </div>
         </dl>
 

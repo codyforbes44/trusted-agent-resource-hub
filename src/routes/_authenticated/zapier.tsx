@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { formatDistanceToNow } from "date-fns";
+import { formatWhen } from "@/lib/when";
 import { ArrowDownToLine, ArrowUpFromLine, Bot, CircleAlert, CircleCheck, Copy, LogIn, RefreshCw, Zap } from "lucide-react";
 import { agentsQuery, instructionsQuery, remoteServersQuery, type RemoteServerRow } from "@/lib/hub-queries";
 import { saveRemoteServer, testRemoteServer } from "@/lib/remote-mcp.functions";
@@ -82,7 +82,7 @@ function ZapierPage() {
           <div className="min-w-0">
             <h2 className="truncate font-medium">Agents → Zapier actions</h2>
             <p className="truncate text-xs text-muted-foreground">
-              {!zapier ? "Not set up" : !connected ? "Not signed in" : `Signed in ${formatDistanceToNow(new Date(zapier.oauth_connected_at!), { addSuffix: true })}`}
+              {!zapier ? "Not set up" : !connected ? "Not signed in" : `Signed in ${formatWhen(zapier.oauth_connected_at!)}`}
             </p>
           </div>
           <StatusPill ok={connected && zapier?.last_status === "ok"} />
@@ -181,7 +181,7 @@ function ZapInbox({ server, onChanged }: { server: RemoteServerRow; onChanged: (
             <ul className="space-y-1.5">
               {events.slice(0, 10).map((e) => (
                 <li key={e.id} className="rounded-md border p-2 text-xs">
-                  <p className="font-mono text-[10px] text-muted-foreground">{formatDistanceToNow(new Date(e.created_at), { addSuffix: true })}</p>
+                  <p className="font-mono text-[10px] text-muted-foreground">{formatWhen(e.created_at)}</p>
                   <p className="line-clamp-3 whitespace-pre-wrap">{e.text}</p>
                 </li>
               ))}

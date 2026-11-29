@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
-import { formatDistanceToNow } from "date-fns";
+import { formatWhen } from "@/lib/when";
 import { BookUser, CircleAlert, CircleCheck, Copy, Inbox, KeyRound, LogIn, Network, Pencil, Plus, RefreshCw, Trash2, Unplug } from "lucide-react";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -118,7 +118,7 @@ function RemoteServersPage() {
                   {s.agent_remote_grants.some((g) => g.allow_files) && (
                     <span className="text-muted-foreground">· files allowed for {s.agent_remote_grants.filter((g) => g.allow_files).length}</span>
                   )}
-                  {s.last_checked_at && <span className="text-muted-foreground">checked {formatDistanceToNow(new Date(s.last_checked_at), { addSuffix: true })}</span>}
+                  {s.last_checked_at && <span className="text-muted-foreground">checked {formatWhen(s.last_checked_at)}</span>}
                 </div>
                 {s.auth_type === "oauth" && <OAuthRow server={s} onChanged={refresh} />}
                 {s.last_status === "error" && s.last_error && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-destructive">{s.last_error}</p>}
@@ -279,7 +279,7 @@ function OAuthRow({ server, onChanged }: { server: RemoteServerRow; onChanged: (
       <p className="flex min-w-0 items-center gap-1.5">
         <KeyRound className="size-3.5 shrink-0" />
         <span className="truncate">
-          {!connected ? "Not signed in" : needsSignIn ? "Sign-in needed" : `Connected${server.oauth_account ? ` as ${server.oauth_account}` : ""} · ${formatDistanceToNow(new Date(server.oauth_connected_at!), { addSuffix: true })}`}
+          {!connected ? "Not signed in" : needsSignIn ? "Sign-in needed" : `Connected${server.oauth_account ? ` as ${server.oauth_account}` : ""} · ${formatWhen(server.oauth_connected_at!)}`}
         </span>
       </p>
       <div className="flex shrink-0 gap-1.5">
@@ -344,7 +344,7 @@ function InboxPanel({ server, onChanged }: { server: RemoteServerRow; onChanged:
               <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md border px-2 py-1">
                 <span className="min-w-0">
                   <span className="block whitespace-pre-wrap break-words">{m.text}</span>
-                  <span className="text-muted-foreground">{formatDistanceToNow(new Date(m.created_at), { addSuffix: true })} · {m.read_at ? "read by agent" : "unread"}</span>
+                  <span className="text-muted-foreground">{formatWhen(m.created_at)} · {m.read_at ? "read by agent" : "unread"}</span>
                 </span>
                 <Button size="icon" variant="ghost" className="size-6 shrink-0" aria-label="Delete message" onClick={() => del.mutate(m.id)}><Trash2 className="size-3" /></Button>
               </li>
@@ -396,7 +396,7 @@ function CapabilitiesPanel({ server }: { server: RemoteServerRow }) {
               {last ? (
                 <blockquote className="mt-2 border-l-2 border-primary pl-3 text-xs">
                   <p className="line-clamp-4 whitespace-pre-wrap break-words">“{last.text}”</p>
-                  <footer className="mt-1 text-muted-foreground">{server.name}, {formatDistanceToNow(new Date(last.spoken_at), { addSuffix: true })}</footer>
+                  <footer className="mt-1 text-muted-foreground">{server.name}, {formatWhen(last.spoken_at)}</footer>
                 </blockquote>
               ) : (
                 <p className="mt-2 text-xs text-muted-foreground">Nothing saved this way yet.</p>

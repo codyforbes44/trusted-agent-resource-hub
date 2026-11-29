@@ -6,6 +6,7 @@ import { useWebMCP } from "use-webmcp-tool";
 import { Activity, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { activityQuery, authFailuresQuery } from "@/lib/hub-queries";
+import { filterActivity, mergeActivity } from "@/lib/activity-merge";
 import { mergeSearch } from "@/lib/search";
 import { pageHead } from "@/lib/head";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
@@ -38,9 +39,10 @@ function ActivityPage() {
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [confirm, setConfirm] = useState(false);
-  const agents = Array.from(new Set(data.map((d) => d.agent_name ?? "Unknown agent"))).sort();
+  const all = mergeActivity(data, failures);
+  const agents = Array.from(new Set(all.map((d) => d.agent_name ?? "Unknown agent"))).sort();
   const tools = Array.from(new Set(data.map((d) => d.tool))).sort();
-  const visible = data.filter((d) => (!agent || (d.agent_name ?? "Unknown agent") === agent) && (!tool || d.tool === tool));
+  const visible = filterActivity(all, agent, tool, AUTH);
 
   const clear = useMutation({
     mutationFn: async () => {
@@ -65,7 +67,7 @@ function ActivityPage() {
       runWebMCPTool("list_visible_activity", () =>
         visible.length === 0
           ? "No activity shown."
-          : visible.slice(0, 50).map((r) => `${r.created_at} ${r.ok ? "ok" : "denied"} ${r.agent_name ?? "?"} ${r.tool}${r.resource ? " " + r.resource : ""}`).join("\n"),
+          : visible.slice(0, 50).map((r) => `${r.created_at} ${r.kind === "auth_failure" ? "sign-in rejected" : r.ok ? "ok" : "denied"} ${r.agent_name ?? "?"} ${r.tool}${r.resource ? " " + r.resource : ""}`).join("\n"),
       ),
   });
 
@@ -94,26 +96,10 @@ function ActivityPage() {
           </SelectContent>
         </Select>
       </div>
-      {showAuth ? (
-        failures.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">No failed agent sign-ins.</p>
-        ) : (
-          <ActivityList
-            rows={failures.map((f) => ({
-              id: f.id,
-              agent_name: f.client_id ?? f.account ?? "Unidentified caller",
-              tool: f.reason,
-              resource: f.client_id && f.account ? f.account : null,
-              ok: false,
-              detail: f.detail ?? "MCP sign-in rejected",
-              created_at: f.created_at,
-            }))}
-          />
-        )
-      ) : data.length === 0 ? (
-        <EmptyState icon={Activity} title="Nothing logged yet" body="Tool calls from connected agents will appear here in real time." />
+      {all.length === 0 ? (
+        <EmptyState icon={Activity} title="Nothing logged yet" body="Tool calls and rejected sign-ins from agents will appear here in real time." />
       ) : visible.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">No entries match these filters.</p>
+        <p className="py-10 text-center text-sm text-muted-foreground">{showAuth ? "No failed agent sign-ins." : "No entries match these filters."}</p>
       ) : (
         <ActivityList rows={visible} />
       )}

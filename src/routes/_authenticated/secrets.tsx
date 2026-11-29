@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
-import { formatDistanceToNow } from "date-fns";
+import { Timestamp } from "@/components/hub/Timestamp";
 import { Bot, Copy, Eye, EyeOff, KeyRound, Loader2, Plus, RotateCw, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { agentsQuery, secretsQuery, type SecretRow } from "@/lib/hub-queries";
@@ -164,7 +164,7 @@ function SecretsPage() {
                     </PopoverContent>
                   </Popover>
                   <span className="font-mono text-[11px] text-muted-foreground">
-                    updated {formatDistanceToNow(new Date(s.updated_at), { addSuffix: true })}
+                    <Timestamp iso={s.updated_at} prefix="updated" />
                   </span>
                 </div>
               </li>
