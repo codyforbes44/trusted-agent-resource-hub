@@ -1,0 +1,77 @@
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { agentsQuery, remoteServersQuery, secretsQuery } from "@/lib/hub-queries";
+import { pageHead } from "@/lib/head";
+import { AgentCard, useAgentActions } from "@/components/hub/AgentEditor";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+
+export const Route = createFileRoute("/_authenticated/agents_/$agentId")({
+  loader: async ({ context, params }) => {
+    const [agents] = await Promise.all([
+      context.queryClient.ensureQueryData(agentsQuery),
+      context.queryClient.ensureQueryData(secretsQuery),
+      context.queryClient.ensureQueryData(remoteServersQuery),
+    ]);
+    const agent = agents.find((a) => a.id === params.agentId);
+    if (!agent) throw notFound();
+    return { name: agent.name };
+  },
+  head: ({ loaderData }) => pageHead(loaderData ? `${loaderData.name} · Agents` : "Agent", "Permissions for one agent."),
+  notFoundComponent: () => (
+    <div className="py-16 text-center">
+      <p className="text-sm text-muted-foreground">This agent no longer exists.</p>
+      <Link to="/agents" className="mt-3 inline-block text-sm text-primary">Back to agents</Link>
+    </div>
+  ),
+  errorComponent: ({ error }) => <p className="py-16 text-center text-sm text-destructive">{error instanceof Error ? error.message : "Couldn't load this agent."}</p>,
+  component: AgentDetail,
+});
+
+function AgentDetail() {
+  const { agentId } = Route.useParams();
+  const { data: agents } = useSuspenseQuery(agentsQuery);
+  const { data: secrets } = useSuspenseQuery(secretsQuery);
+  const { data: remoteServers } = useSuspenseQuery(remoteServersQuery);
+  const a = useAgentActions();
+  const navigate = useNavigate();
+  const [deleting, setDeleting] = useState(false);
+  const agent = agents.find((x) => x.id === agentId);
+  if (!agent) return null;
+
+  return (
+    <>
+      <Link to="/agents" className="mb-4 inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> All agents
+      </Link>
+      <div className="mx-auto max-w-2xl">
+        <AgentCard
+          agent={agent}
+          secrets={secrets.map((s) => ({ id: s.id, name: s.name }))}
+          onUpdate={(patch) => a.update.mutate({ id: agent.id, patch })}
+          onGrant={(secretId, on) => a.grant.mutate({ agentId: agent.id, secretId, on })}
+          remoteServers={remoteServers}
+          onRemoteGrant={(serverId, allowed) => a.remoteGrant.mutate({ agentId: agent.id, serverId, allowed })}
+          onRemoteFiles={(serverId, on) => a.remoteFiles.mutate({ agentId: agent.id, serverId, on })}
+          onRemoteInstructions={(serverId, on) => a.remoteInstr.mutate({ agentId: agent.id, serverId, on })}
+          onDelete={() => setDeleting(true)}
+        />
+      </div>
+      <AlertDialog open={deleting} onOpenChange={setDeleting}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {agent.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Its permissions are erased. If the client connects again it reappears as a new agent with default read access — use Revoke to block it permanently.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => a.remove.mutate(agent.id, { onSuccess: () => navigate({ to: "/agents" }) })}>Remove</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

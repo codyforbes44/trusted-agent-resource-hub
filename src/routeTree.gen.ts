@@ -31,6 +31,7 @@ import { Route as MeFilesRouteImport } from './routes/me/files'
 import { Route as MeSecretsRouteImport } from './routes/me/secrets'
 import { Route as MeToolsRouteImport } from './routes/me/tools'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as AuthenticatedAgentsAgentIdRouteImport } from './routes/_authenticated/agents_.$agentId'
 import { Route as ApiPublicInboxServerIdRouteImport } from './routes/api/public/inbox/$serverId'
 import { Route as ApiPublicRemoteOauthCallbackRouteImport } from './routes/api/public/remote-oauth/callback'
 
@@ -146,6 +147,12 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAgentsAgentIdRoute =
+  AuthenticatedAgentsAgentIdRouteImport.update({
+    id: '/agents_/$agentId',
+    path: '/agents/$agentId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicInboxServerIdRoute = ApiPublicInboxServerIdRouteImport.update({
   id: '/api/public/inbox/$serverId',
   path: '/api/public/inbox/$serverId',
@@ -180,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/me/tools': typeof MeToolsRoute
   '/me/': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -204,6 +212,7 @@ export interface FileRoutesByTo {
   '/me/tools': typeof MeToolsRoute
   '/me': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -231,6 +240,7 @@ export interface FileRoutesById {
   '/me/tools': typeof MeToolsRoute
   '/me/': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/_authenticated/agents_/$agentId': typeof AuthenticatedAgentsAgentIdRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -258,6 +268,7 @@ export interface FileRouteTypes {
     | '/me/tools'
     | '/me/'
     | '/.lovable/oauth/consent'
+    | '/agents/$agentId'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
   fileRoutesByTo: FileRoutesByTo
@@ -282,6 +293,7 @@ export interface FileRouteTypes {
     | '/me/tools'
     | '/me'
     | '/.lovable/oauth/consent'
+    | '/agents/$agentId'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
   id:
@@ -308,6 +320,7 @@ export interface FileRouteTypes {
     | '/me/tools'
     | '/me/'
     | '/.lovable/oauth/consent'
+    | '/_authenticated/agents_/$agentId'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
   fileRoutesById: FileRoutesById
@@ -480,6 +493,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/agents_/$agentId': {
+      id: '/_authenticated/agents_/$agentId'
+      path: '/agents/$agentId'
+      fullPath: '/agents/$agentId'
+      preLoaderRoute: typeof AuthenticatedAgentsAgentIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/inbox/$serverId': {
       id: '/api/public/inbox/$serverId'
       path: '/api/public/inbox/$serverId'
@@ -507,6 +527,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRemoteServersRoute: typeof AuthenticatedRemoteServersRoute
   AuthenticatedSecretsRoute: typeof AuthenticatedSecretsRoute
   AuthenticatedZapierRoute: typeof AuthenticatedZapierRoute
+  AuthenticatedAgentsAgentIdRoute: typeof AuthenticatedAgentsAgentIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -519,6 +540,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRemoteServersRoute: AuthenticatedRemoteServersRoute,
   AuthenticatedSecretsRoute: AuthenticatedSecretsRoute,
   AuthenticatedZapierRoute: AuthenticatedZapierRoute,
+  AuthenticatedAgentsAgentIdRoute: AuthenticatedAgentsAgentIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

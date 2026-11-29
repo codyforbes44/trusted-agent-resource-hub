@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { LoadMore } from "@/components/hub/blocks";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
 import { Activity, Trash2 } from "lucide-react";
@@ -39,6 +40,7 @@ function ActivityPage() {
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [confirm, setConfirm] = useState(false);
+  const [limit, setLimit] = useState(60);
   const all = mergeActivity(data, failures);
   const agents = Array.from(new Set(all.map((d) => d.agent_name ?? "Unknown agent"))).sort();
   const tools = Array.from(new Set(data.map((d) => d.tool))).sort();
@@ -81,14 +83,14 @@ function ActivityPage() {
       />
       <div className="mb-4 grid grid-cols-2 gap-2 sm:flex">
         <Select value={agent ?? ALL} onValueChange={(v) => navigate({ to: ".", search: (p) => mergeSearch(p, { agent: v === ALL ? undefined : v }) })}>
-          <SelectTrigger className="sm:w-56" aria-label="Filter by agent"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 sm:w-56" aria-label="Filter by agent"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All agents</SelectItem>
             {agents.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={tool ?? ALL} onValueChange={(v) => navigate({ to: ".", search: (p) => mergeSearch(p, { tool: v === ALL ? undefined : v }) })}>
-          <SelectTrigger className="sm:w-48" aria-label="Filter by tool"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 sm:w-48" aria-label="Filter by tool"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All tools</SelectItem>
             <SelectItem value={AUTH}>Auth failures ({failures.length})</SelectItem>
@@ -101,7 +103,10 @@ function ActivityPage() {
       ) : visible.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">{showAuth ? "No failed agent sign-ins." : "No entries match these filters."}</p>
       ) : (
-        <ActivityList rows={visible} />
+        <>
+          <ActivityList rows={visible.slice(0, limit)} />
+          <LoadMore shown={Math.min(limit, visible.length)} total={visible.length} onMore={() => setLimit((l) => l + 60)} />
+        </>
       )}
 
       <AlertDialog open={confirm} onOpenChange={setConfirm}>

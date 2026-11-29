@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
 import { toast } from "sonner";
+import { LoadMore } from "@/components/hub/blocks";
 import { useWebMCP } from "use-webmcp-tool";
 import { Download, FileDown, MessagesSquare, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,6 +51,7 @@ function ConversationsPage() {
     days.set(d, [...(days.get(d) ?? []), r]);
   }
   const ordered = [...days.entries()].reverse();
+  const [dayLimit, setDayLimit] = useState(7);
 
   const pull = useMutation({
     mutationFn: (serverId: string) => pullFn({ data: { serverId } }),
@@ -103,7 +106,8 @@ function ConversationsPage() {
         ))}
       />
       <Input
-        className="mb-6 sm:max-w-sm"
+        type="search"
+        className="mb-4 h-10 sm:max-w-sm"
         placeholder="Search conversations"
         aria-label="Search conversations"
         defaultValue={q ?? ""}
@@ -114,20 +118,20 @@ function ConversationsPage() {
       ) : ordered.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">No lines match this search.</p>
       ) : (
-        <div className="space-y-8">
-          {ordered.map(([day, rows]) => (
-            <section key={day} className="rounded-lg border bg-card">
-              <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b px-4 py-3">
-                <h2 className="truncate text-sm font-medium">{day}</h2>
-                <Button size="sm" variant="outline" onClick={() => save.mutate({ day, rows })} disabled={save.isPending}>
-                  <FileDown /> Save to Files
+        <div className="space-y-3">
+          {ordered.slice(0, dayLimit).map(([day, rows], i) => (
+            <details key={day} open={i < 2 || !!q} className="group rounded-lg border bg-card">
+              <summary className="grid min-h-12 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 group-open:border-b">
+                <h2 className="truncate text-sm font-medium">{day} <span className="font-normal text-muted-foreground">· {rows.length} line{rows.length === 1 ? "" : "s"}</span></h2>
+                <Button size="sm" variant="outline" className="min-h-9" onClick={(e) => { e.preventDefault(); save.mutate({ day, rows }); }} disabled={save.isPending}>
+                  <FileDown /> <span className="hidden sm:inline">Save to Files</span><span className="sm:hidden">Save</span>
                 </Button>
-              </header>
+              </summary>
               <ol className="divide-y">
                 {rows.map((r) => {
                   const mine = !/^ani$/i.test(r.speaker) && r.speaker !== r.remote_servers?.name;
                   return (
-                    <li key={r.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 px-4 py-3">
+                    <li key={r.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-2 px-3 py-3 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-3 sm:px-4">
                       <time className="pt-0.5 font-mono text-xs text-muted-foreground" dateTime={r.spoken_at}>{timeOf(r.spoken_at)}</time>
                       <div className="min-w-0">
                         <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -140,8 +144,9 @@ function ConversationsPage() {
                   );
                 })}
               </ol>
-            </section>
+            </details>
           ))}
+          <LoadMore shown={Math.min(dayLimit, ordered.length)} total={ordered.length} onMore={() => setDayLimit((l) => l + 7)} />
         </div>
       )}
       <p className="mt-6 flex items-center gap-1.5 text-xs text-muted-foreground"><Download className="size-3" /> Lines come from what Ani shares — they're her transcript or recap, not a recording.</p>

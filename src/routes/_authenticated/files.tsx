@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
+import { LoadMore } from "@/components/hub/blocks";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
 import { Eye, FileStack, FileText, Folder, Image as ImageIcon, Loader2, MoreHorizontal, Pencil, Search, Trash2, Upload } from "lucide-react";
@@ -43,6 +44,7 @@ function FilesPage() {
   const [renaming, setRenaming] = useState<FileRow | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [deleting, setDeleting] = useState<FileRow | null>(null);
+  const [limit, setLimit] = useState(50);
 
   const folders = useMemo(() => Array.from(new Set(files.map((f) => f.folder).filter(Boolean))).sort(), [files]);
   const visible = files.filter(
@@ -163,7 +165,7 @@ function FilesPage() {
         title="Files"
         description="Everything here can be read by agents with file access, unless you switch it off per file."
         actions={
-          <Button size="sm" onClick={() => inputRef.current?.click()} disabled={upload.isPending}>
+          <Button className="min-h-10 w-full sm:w-auto" onClick={() => inputRef.current?.click()} disabled={upload.isPending}>
             {upload.isPending ? <Loader2 className="animate-spin" /> : <Upload />} Upload
           </Button>
         }
@@ -193,33 +195,37 @@ function FilesPage() {
           if (list.length) upload.mutate(list);
         }}
         className={cn(
-          "mb-6 grid grid-cols-1 items-center gap-3 rounded-lg border border-dashed p-5 transition-colors sm:grid-cols-[minmax(0,1fr)_220px]",
+          "mb-6 grid grid-cols-1 items-center gap-3 rounded-lg border border-dashed p-3 transition-colors md:grid-cols-[minmax(0,1fr)_220px] md:p-5",
           drag ? "border-primary bg-primary/5" : "bg-card/40",
         )}
       >
-        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <div className="hidden items-center gap-3 text-sm text-muted-foreground md:flex">
           <Upload className="size-5 shrink-0" />
           <span>Drop files here to upload{uploadFolder.trim() ? <> into <span className="font-mono text-foreground">{uploadFolder.trim()}</span></> : null}.</span>
         </div>
-        <Input placeholder="Upload into folder (optional)" value={uploadFolder} onChange={(e) => setUploadFolder(e.target.value)} />
+        <Input aria-label="Upload into folder" className="h-10" placeholder="Upload into folder (optional)" value={uploadFolder} onChange={(e) => setUploadFolder(e.target.value)} />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
+      <div className="mb-4 space-y-2 sm:flex sm:items-center sm:gap-2 sm:space-y-0">
+        <div className="relative w-full shrink-0 sm:w-64">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            className="pl-8"
+            type="search"
+            aria-label="Search files"
+            className="h-10 pl-8"
             placeholder="Search files"
             value={q ?? ""}
             onChange={(e) => navigate({ to: ".", search: (prev) => mergeSearch(prev, { q: e.target.value || undefined }), replace: true })}
           />
         </div>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
         <FolderChip active={folder === undefined} onClick={() => setFilter({ folder: undefined })}>All</FolderChip>
         {folders.map((f) => (
           <FolderChip key={f} active={folder === f} onClick={() => setFilter({ folder: f })}>
             <Folder className="size-3" /> {f}
           </FolderChip>
         ))}
+        </div>
       </div>
 
       {files.length === 0 ? (
@@ -228,10 +234,10 @@ function FilesPage() {
         <p className="py-10 text-center text-sm text-muted-foreground">No files match this filter.</p>
       ) : (
         <ul className="divide-y rounded-lg border bg-card">
-          {visible.map((f) => (
-            <li key={f.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3">
+          {visible.slice(0, limit).map((f) => (
+            <li key={f.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
               {f.mime_type.startsWith("image/") ? <ImageIcon className="size-4 text-muted-foreground" /> : <FileText className="size-4 text-muted-foreground" />}
-              <button className="min-w-0 text-left" onClick={() => openPreview(f)}>
+              <button className="min-h-10 min-w-0 text-left" onClick={() => openPreview(f)}>
                 <p className="truncate text-sm hover:text-primary">{f.name}</p>
                 <p className="truncate font-mono text-[11px] text-muted-foreground">
                   {f.folder ? `${f.folder}/ · ` : ""}{formatBytes(f.size_bytes)} · {f.mime_type}
@@ -247,7 +253,7 @@ function FilesPage() {
               </label>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label={`Actions for ${f.name}`}><MoreHorizontal /></Button>
+                  <Button variant="ghost" size="icon" className="size-10" aria-label={`Actions for ${f.name}`}><MoreHorizontal /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => openPreview(f)}><Eye /> Preview</DropdownMenuItem>
@@ -259,6 +265,7 @@ function FilesPage() {
           ))}
         </ul>
       )}
+      {visible.length > 0 && <LoadMore shown={Math.min(limit, visible.length)} total={visible.length} onMore={() => setLimit((l) => l + 50)} />}
 
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-w-3xl">
@@ -315,7 +322,7 @@ function FolderChip({ active, onClick, children }: { active: boolean; onClick: (
     <button
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs transition-colors",
+        "inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 font-mono text-xs transition-colors",
         active ? "border-primary/50 bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >
