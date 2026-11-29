@@ -56,3 +56,16 @@ export async function saveKnowledgeSummary(db: Client, ownerId: string, server: 
   if (error) throw new Error("Could not save the file.");
   return name;
 }
+
+/** Save one inbox message as its own Markdown file in Files. */
+export async function saveInboxFile(db: Client, ownerId: string, serverName: string, text: string) {
+  const now = new Date();
+  const stamp = now.toISOString().replace("T", " ").slice(0, 19).replace(/:/g, "");
+  const name = `${serverName} message ${stamp}.md`;
+  const body = new TextEncoder().encode(`# Message from ${serverName}\n\n_Received ${now.toISOString()}_\n\n${text}\n`);
+  const path = `${ownerId}/${crypto.randomUUID()}-${name}`;
+  const { error: upErr } = await db.storage.from("agent-files").upload(path, body, { contentType: "text/markdown" });
+  if (upErr) throw new Error("Could not save the file.");
+  const { error } = await db.from("files").insert({ owner_id: ownerId, name, folder: `${serverName} inbox`, storage_path: path, size_bytes: body.byteLength, mime_type: "text/markdown" });
+  if (error) throw new Error("Could not save the file.");
+}

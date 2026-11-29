@@ -13,7 +13,7 @@ export const Route = createFileRoute("/api/public/inbox/$serverId")({
         if (!token || token.length > 200) return reply(401, "Unauthorized");
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: s } = await supabaseAdmin
-          .from("remote_servers").select("id, owner_id, inbox_enabled, inbox_secret_hash").eq("id", params.serverId).maybeSingle();
+          .from("remote_servers").select("id, owner_id, name, inbox_enabled, inbox_secret_hash").eq("id", params.serverId).maybeSingle();
         if (!s || !s.inbox_enabled || !s.inbox_secret_hash || !hashesMatch(await sha256Hex(token), s.inbox_secret_hash)) return reply(401, "Unauthorized");
         const raw = await request.text();
         if (raw.length > INBOX_MAX_CHARS + 1000) return reply(413, "Too large");
@@ -26,8 +26,9 @@ export const Route = createFileRoute("/api/public/inbox/$serverId")({
         if ((count ?? 0) >= INBOX_MAX_PER_HOUR) return reply(429, "Too many messages");
         const { error } = await supabaseAdmin.from("remote_instructions").insert({ owner_id: s.owner_id, server_id: s.id, text: parsed.data.text });
         if (error) return reply(500, "Could not store");
-        const { storeTranscript } = await import("@/lib/conversations.server");
+        const { storeTranscript, saveInboxFile } = await import("@/lib/conversations.server");
         await storeTranscript(supabaseAdmin, s.owner_id, s.id, parsed.data.text, "inbox").catch((e) => console.error("inbox transcript", e));
+        await saveInboxFile(supabaseAdmin, s.owner_id, s.name, parsed.data.text).catch((e) => console.error("inbox file", e));
         return reply(200, "ok");
       },
     },
