@@ -5,7 +5,7 @@ import { log, type AgentSession } from "./agent";
 export async function loadGrantedServer(s: AgentSession, serverName: string, tool: string) {
   const { data: server } = await s.supabase
     .from("remote_servers")
-    .select("id, name, url, auth_type, header_name, ciphertext, enabled, cached_tools")
+    .select("id, name, url, auth_type, header_name, ciphertext, oauth_meta, oauth_ciphertext, enabled, cached_tools")
     .eq("name", serverName)
     .maybeSingle();
   const { data: grant } = server

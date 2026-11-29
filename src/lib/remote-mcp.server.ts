@@ -1,14 +1,22 @@
 // Minimal MCP Streamable HTTP client used to relay calls to the owner's remote servers.
 import { decryptSecret } from "./crypto.server";
+import { getAccessToken } from "./remote-oauth.server";
 
-export type RemoteServerConn = { url: string; auth_type: string; header_name: string | null; ciphertext: string | null };
+export type RemoteServerConn = {
+  id?: string | undefined; url: string; auth_type: string; header_name: string | null; ciphertext: string | null;
+  oauth_meta?: unknown; oauth_ciphertext?: string | null | undefined;
+};
 export type RemoteTool = { name: string; description: string; readOnly: boolean; inputSchema: unknown };
 
 const TIMEOUT_MS = 25_000;
 const MAX_RESULT_CHARS = 200_000;
 
-async function buildHeaders(s: RemoteServerConn): Promise<Record<string, string>> {
+async function buildHeaders(s: RemoteServerConn, forceRefresh = false): Promise<Record<string, string>> {
   const h: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+  if (s.auth_type === "oauth") {
+    h["Authorization"] = `Bearer ${await getAccessToken({ id: s.id, oauth_meta: s.oauth_meta, oauth_ciphertext: s.oauth_ciphertext ?? null }, forceRefresh)}`;
+    return h;
+  }
   if (s.auth_type !== "none" && s.ciphertext) {
     const token = await decryptSecret(s.ciphertext);
     if (s.auth_type === "bearer") h["Authorization"] = `Bearer ${token}`;
@@ -54,7 +62,9 @@ export class RemoteSession {
     return session;
   }
 
-  private async post(body: unknown) {
+  private refreshed = false;
+
+  private async post(body: unknown): Promise<Response> {
     const headers = { ...this.headers };
     if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
     const timeout = AbortSignal.timeout(TIMEOUT_MS);
@@ -62,6 +72,11 @@ export class RemoteSession {
     const res = await fetch(this.s.url, { method: "POST", headers, body: JSON.stringify(body), signal });
     const sid = res.headers.get("mcp-session-id");
     if (sid) this.sessionId = sid;
+    if (res.status === 401 && this.s.auth_type === "oauth" && !this.refreshed) {
+      this.refreshed = true;
+      this.headers = await buildHeaders(this.s, true);
+      return this.post(body);
+    }
     if (res.status === 401 || res.status === 403) throw new Error(`Remote server refused sign-in (HTTP ${res.status}).`);
     if (!res.ok && res.status !== 202) throw new Error(`Remote server error (HTTP ${res.status}).`);
     return res;

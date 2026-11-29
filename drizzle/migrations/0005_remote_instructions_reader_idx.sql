@@ -1,0 +1,1 @@
+CREATE INDEX remote_instructions_read_by_idx ON public.remote_instructions(read_by_agent_id);

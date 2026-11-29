@@ -404,6 +404,73 @@
           "additionalProperties": false
         },
         "outputSchema": null
+      },
+      {
+        "name": "list_instructions",
+        "title": "List instructions",
+        "description": "List instructions that remote servers sent to the hub's inbox, from servers this agent may read. Unread only by default.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "server": {
+              "description": "Only this server (name from list_remote_servers).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "include_read": {
+              "description": "Also include already-read instructions.",
+              "type": "boolean"
+            },
+            "limit": {
+              "description": "Default 20.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "mark_instructions_read",
+        "title": "Mark instructions read",
+        "description": "Mark instructions from list_instructions as read so they are not returned again.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "ids": {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "description": "Instruction ids."
+            }
+          },
+          "required": [
+            "ids"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
       }
     ]
   }

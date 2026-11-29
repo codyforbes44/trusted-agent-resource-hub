@@ -22,6 +22,8 @@ import { Route as AuthenticatedFilesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedRemoteServersRouteImport } from './routes/_authenticated/remote-servers'
 import { Route as AuthenticatedSecretsRouteImport } from './routes/_authenticated/secrets'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as ApiPublicInboxServerIdRouteImport } from './routes/api/public/inbox/$serverId'
+import { Route as ApiPublicRemoteOauthCallbackRouteImport } from './routes/api/public/remote-oauth/callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -89,6 +91,17 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicInboxServerIdRoute = ApiPublicInboxServerIdRouteImport.update({
+  id: '/api/public/inbox/$serverId',
+  path: '/api/public/inbox/$serverId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRemoteOauthCallbackRoute =
+  ApiPublicRemoteOauthCallbackRouteImport.update({
+    id: '/api/public/remote-oauth/callback',
+    path: '/api/public/remote-oauth/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +116,8 @@ export interface FileRoutesByFullPath {
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
+  '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -117,6 +132,8 @@ export interface FileRoutesByTo {
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
+  '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -133,6 +150,8 @@ export interface FileRoutesById {
   '/_authenticated/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/_authenticated/secrets': typeof AuthenticatedSecretsRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
+  '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,6 +168,8 @@ export interface FileRouteTypes {
     | '/remote-servers'
     | '/secrets'
     | '/.lovable/oauth/consent'
+    | '/api/public/inbox/$serverId'
+    | '/api/public/remote-oauth/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -163,6 +184,8 @@ export interface FileRouteTypes {
     | '/remote-servers'
     | '/secrets'
     | '/.lovable/oauth/consent'
+    | '/api/public/inbox/$serverId'
+    | '/api/public/remote-oauth/callback'
   id:
     | '__root__'
     | '/'
@@ -178,6 +201,8 @@ export interface FileRouteTypes {
     | '/_authenticated/remote-servers'
     | '/_authenticated/secrets'
     | '/.lovable/oauth/consent'
+    | '/api/public/inbox/$serverId'
+    | '/api/public/remote-oauth/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -187,6 +212,8 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiPublicInboxServerIdRoute: typeof ApiPublicInboxServerIdRoute
+  ApiPublicRemoteOauthCallbackRoute: typeof ApiPublicRemoteOauthCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -282,6 +309,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/inbox/$serverId': {
+      id: '/api/public/inbox/$serverId'
+      path: '/api/public/inbox/$serverId'
+      fullPath: '/api/public/inbox/$serverId'
+      preLoaderRoute: typeof ApiPublicInboxServerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/remote-oauth/callback': {
+      id: '/api/public/remote-oauth/callback'
+      path: '/api/public/remote-oauth/callback'
+      fullPath: '/api/public/remote-oauth/callback'
+      preLoaderRoute: typeof ApiPublicRemoteOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -316,6 +357,8 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiPublicInboxServerIdRoute: ApiPublicInboxServerIdRoute,
+  ApiPublicRemoteOauthCallbackRoute: ApiPublicRemoteOauthCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -29,6 +29,20 @@
       "when": 1795979876730,
       "tag": "0003_agent_remote_grants_allow_files",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795980770498,
+      "tag": "0004_remote_oauth_and_inbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795980925105,
+      "tag": "0005_remote_instructions_reader_idx",
+      "breakpoints": true
     }
   ]
 }

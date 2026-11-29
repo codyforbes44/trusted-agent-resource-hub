@@ -61,10 +61,26 @@ export type CachedRemoteTool = { name: string; description: string; readOnly: bo
 async function fetchRemoteServers() {
   const { data, error } = await supabase
     .from("remote_servers")
-    .select("id, name, url, auth_type, header_name, enabled, last_status, last_error, last_checked_at, cached_tools, created_at, agent_remote_grants(agent_id, allowed_tools, allow_files)")
+    .select("id, name, url, auth_type, header_name, enabled, last_status, last_error, last_checked_at, cached_tools, created_at, oauth_account, oauth_connected_at, inbox_enabled, agent_remote_grants(agent_id, allowed_tools, allow_files, allow_instructions)")
     .order("name");
   if (error) throw error;
   return data.map((s) => ({ ...s, tools: (Array.isArray(s.cached_tools) ? s.cached_tools : []) as unknown as CachedRemoteTool[] }));
 }
 export type RemoteServerRow = Awaited<ReturnType<typeof fetchRemoteServers>>[number];
 export const remoteServersQuery = queryOptions({ queryKey: ["remote-servers"], queryFn: fetchRemoteServers });
+
+export const instructionsQuery = (serverId: string) =>
+  queryOptions({
+    queryKey: ["remote-instructions", serverId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("remote_instructions")
+        .select("id, text, created_at, read_at")
+        .eq("server_id", serverId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 15_000,
+  });

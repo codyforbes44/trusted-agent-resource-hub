@@ -5,7 +5,7 @@ import { encryptSecret } from "./crypto.server";
 import { RemoteSession, validateRemoteUrl } from "./remote-mcp.server";
 
 const authSchema = z.object({
-  auth_type: z.enum(["none", "bearer", "header"]),
+  auth_type: z.enum(["none", "bearer", "header", "oauth"]),
   header_name: z.string().regex(/^[A-Za-z0-9-]{1,64}$/, "Header names use letters, numbers and dashes.").optional(),
   token: z.string().max(8000).optional(),
 });
@@ -21,7 +21,7 @@ export const saveRemoteServer = createServerFn({ method: "POST" })
     const patch: {
       name: string; url: string; auth_type: string; header_name: string | null; ciphertext?: string | null;
     } = { name: data.name, url, auth_type: data.auth_type, header_name: data.auth_type === "header" ? data.header_name ?? null : null };
-    if (data.auth_type === "none") patch.ciphertext = null;
+    if (data.auth_type === "none" || data.auth_type === "oauth") patch.ciphertext = null;
     else if (data.token) patch.ciphertext = await encryptSecret(data.token);
     else if (!data.id) throw new Error("Enter the token or key for this server.");
 
@@ -38,7 +38,7 @@ export const testRemoteServer = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: s, error } = await context.supabase
-      .from("remote_servers").select("url, auth_type, header_name, ciphertext").eq("id", data.id).single();
+      .from("remote_servers").select("id, url, auth_type, header_name, ciphertext, oauth_meta, oauth_ciphertext").eq("id", data.id).single();
     if (error || !s) throw new Error("Server not found.");
     const now = new Date().toISOString();
     try {

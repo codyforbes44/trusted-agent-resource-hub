@@ -5,9 +5,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
 import { formatDistanceToNow } from "date-fns";
-import { CircleAlert, CircleCheck, Network, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { CircleAlert, CircleCheck, Copy, Inbox, KeyRound, LogIn, Network, Pencil, Plus, RefreshCw, Trash2, Unplug } from "lucide-react";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { remoteServersQuery, type RemoteServerRow } from "@/lib/hub-queries";
+import { instructionsQuery, remoteServersQuery, type RemoteServerRow } from "@/lib/hub-queries";
+import { useQuery } from "@tanstack/react-query";
+import { disconnectRemoteOAuth, setRemoteInbox, startRemoteOAuth } from "@/lib/remote-oauth.functions";
 import { saveRemoteServer, testRemoteServer } from "@/lib/remote-mcp.functions";
 import { pageHead } from "@/lib/head";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
@@ -27,8 +30,8 @@ export const Route = createFileRoute("/_authenticated/remote-servers")({
   component: RemoteServersPage,
 });
 
-type AuthType = "none" | "bearer" | "header";
-const AUTH_LABEL: Record<AuthType, string> = { none: "No sign-in", bearer: "Bearer token / API key", header: "Custom header" };
+type AuthType = "none" | "bearer" | "header" | "oauth";
+const AUTH_LABEL: Record<AuthType, string> = { none: "No sign-in", bearer: "Bearer token / API key", header: "Custom header", oauth: "Sign in with account (OAuth)" };
 
 function RemoteServersPage() {
   const { data: servers } = useSuspenseQuery(remoteServersQuery);
@@ -116,6 +119,7 @@ function RemoteServersPage() {
                   )}
                   {s.last_checked_at && <span className="text-muted-foreground">checked {formatDistanceToNow(new Date(s.last_checked_at), { addSuffix: true })}</span>}
                 </div>
+                {s.auth_type === "oauth" && <OAuthRow server={s} onChanged={refresh} />}
                 {s.last_status === "error" && s.last_error && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-destructive">{s.last_error}</p>}
                 <div>
                   <p className="mb-1.5 text-muted-foreground">Tools ({s.tools.length})</p>
@@ -133,6 +137,7 @@ function RemoteServersPage() {
                   )}
                 </div>
               </div>
+              <InboxPanel server={s} onChanged={refresh} />
               <footer className="flex flex-wrap gap-2 border-t p-3">
                 <Button size="sm" variant="outline" disabled={testMut.isPending && testMut.variables === s.id} onClick={() => testMut.mutate(s.id)}>
                   <RefreshCw className={cn(testMut.isPending && testMut.variables === s.id && "animate-spin")} /> Test & refresh tools
@@ -149,7 +154,7 @@ function RemoteServersPage() {
         <ServerDialog
           server={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
-          onSaved={(id) => { setEditing(null); void refresh(); testMut.mutate(id); }}
+          onSaved={(id, auth) => { setEditing(null); void refresh(); if (auth !== "oauth") testMut.mutate(id); }}
         />
       )}
 
@@ -175,7 +180,7 @@ function StatusBadge({ status }: { status: string | null }) {
   return <span className="text-muted-foreground">Not tested</span>;
 }
 
-function ServerDialog({ server, onClose, onSaved }: { server: RemoteServerRow | null; onClose: () => void; onSaved: (id: string) => void }) {
+function ServerDialog({ server, onClose, onSaved }: { server: RemoteServerRow | null; onClose: () => void; onSaved: (id: string, auth: AuthType) => void }) {
   const save = useServerFn(saveRemoteServer);
   const [name, setName] = useState(server?.name ?? "");
   const [url, setUrl] = useState(server?.url ?? "https://");
@@ -185,7 +190,7 @@ function ServerDialog({ server, onClose, onSaved }: { server: RemoteServerRow | 
   const mut = useMutation({
     mutationFn: () =>
       save({ data: { id: server?.id, name, url, auth_type: authType, header_name: authType === "header" ? headerName : undefined, token: token || undefined } }),
-    onSuccess: (r) => { toast.success("Server saved"); onSaved(r.id); },
+    onSuccess: (r) => { toast.success("Server saved"); onSaved(r.id, authType); },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -211,18 +216,139 @@ function ServerDialog({ server, onClose, onSaved }: { server: RemoteServerRow | 
           {authType === "header" && (
             <div className="space-y-1.5"><Label htmlFor="rs-header">Header name</Label><Input id="rs-header" value={headerName} onChange={(e) => setHeaderName(e.target.value)} placeholder="X-API-Key" required /></div>
           )}
-          {authType !== "none" && (
+          {authType !== "none" && authType !== "oauth" && (
             <div className="space-y-1.5">
               <Label htmlFor="rs-token">{authType === "bearer" ? "Token or API key" : "Header value"}</Label>
-              <Input id="rs-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={server ? "Leave blank to keep the saved key" : ""} required={!server || server.auth_type === "none"} />
+              <Input id="rs-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={server ? "Leave blank to keep the saved key" : ""} required={!server || server.auth_type === "none" || server.auth_type === "oauth"} />
             </div>
+          )}
+          {authType === "oauth" && (
+            <p className="rounded-md border bg-muted/40 p-2 text-xs text-muted-foreground">After saving, click <strong>Connect</strong> on the server card to sign in on the remote service (for example with Google).</p>
           )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={mut.isPending}>{mut.isPending ? "Saving…" : "Save & test"}</Button>
+            <Button type="submit" disabled={mut.isPending}>{mut.isPending ? "Saving…" : authType === "oauth" ? "Save" : "Save & test"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function OAuthRow({ server, onChanged }: { server: RemoteServerRow; onChanged: () => void }) {
+  const start = useServerFn(startRemoteOAuth);
+  const disconnect = useServerFn(disconnectRemoteOAuth);
+  const test = useServerFn(testRemoteServer);
+  const connected = !!server.oauth_connected_at;
+  const needsSignIn = connected && server.last_status === "error" && /sign-in|HTTP 401/i.test(server.last_error ?? "");
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || (e.data as { type?: string })?.type !== "remote-oauth-done") return;
+      onChanged();
+      if ((e.data as { ok?: boolean }).ok) {
+        toast.success("Signed in");
+        void test({ data: { id: server.id } }).then(onChanged);
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [server.id, onChanged, test]);
+
+  const connect = useMutation({
+    mutationFn: async () => {
+      const popup = window.open("about:blank", "remote-oauth", "width=520,height=700");
+      const r = await start({ data: { id: server.id, origin: window.location.origin } });
+      if (!r.ok) { popup?.close(); throw new Error(r.error); }
+      if (popup) popup.location.href = r.authorizeUrl;
+      else window.location.href = r.authorizeUrl;
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const disc = useMutation({
+    mutationFn: () => disconnect({ data: { id: server.id } }),
+    onSuccess: () => { toast.success("Disconnected"); onChanged(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border p-2">
+      <p className="flex min-w-0 items-center gap-1.5">
+        <KeyRound className="size-3.5 shrink-0" />
+        <span className="truncate">
+          {!connected ? "Not signed in" : needsSignIn ? "Sign-in needed" : `Connected${server.oauth_account ? ` as ${server.oauth_account}` : ""} · ${formatDistanceToNow(new Date(server.oauth_connected_at!), { addSuffix: true })}`}
+        </span>
+      </p>
+      <div className="flex shrink-0 gap-1.5">
+        <Button size="sm" variant={connected && !needsSignIn ? "ghost" : "default"} disabled={connect.isPending} onClick={() => connect.mutate()}>
+          <LogIn /> {connected ? "Reconnect" : "Connect"}
+        </Button>
+        {connected && <Button size="sm" variant="ghost" onClick={() => disc.mutate()}><Unplug /> Disconnect</Button>}
+      </div>
+    </div>
+  );
+}
+
+function InboxPanel({ server, onChanged }: { server: RemoteServerRow; onChanged: () => void }) {
+  const setInbox = useServerFn(setRemoteInbox);
+  const qc = useQueryClient();
+  const [issued, setIssued] = useState<{ url: string; secret: string } | null>(null);
+  const { data: items } = useQuery({ ...instructionsQuery(server.id), enabled: server.inbox_enabled });
+  const mut = useMutation({
+    mutationFn: (enabled: boolean) => setInbox({ data: { id: server.id, enabled, origin: window.location.origin } }),
+    onSuccess: (r) => { setIssued(r.enabled ? { url: r.url, secret: r.secret } : null); onChanged(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const del = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("remote_instructions").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["remote-instructions", server.id] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const readers = server.agent_remote_grants.filter((g) => g.allow_instructions).length;
+  const copy = (v: string) => { void navigator.clipboard.writeText(v); toast.success("Copied"); };
+
+  return (
+    <section className="space-y-2 border-t p-4 text-xs">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <p className="flex min-w-0 items-center gap-1.5 font-medium"><Inbox className="size-3.5 shrink-0" /> Inbox <span className="truncate font-normal text-muted-foreground">· {readers} agent{readers === 1 ? "" : "s"} may read</span></p>
+        <Switch aria-label={`Inbox for ${server.name}`} checked={server.inbox_enabled} disabled={mut.isPending} onCheckedChange={(v) => mut.mutate(v)} />
+      </div>
+      {issued && (
+        <div className="space-y-1.5 rounded-md border border-primary/40 bg-primary/5 p-2">
+          <p>Paste these into the remote service's webhook settings. The secret is shown only once.</p>
+          {([["Address", issued.url], ["Secret", issued.secret]] as const).map(([label, v]) => (
+            <div key={label} className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-2">
+              <span className="text-muted-foreground">{label}</span>
+              <code className="truncate font-mono">{v}</code>
+              <Button size="icon" variant="ghost" className="size-6" aria-label={`Copy ${label}`} onClick={() => copy(v)}><Copy className="size-3" /></Button>
+            </div>
+          ))}
+          <p className="text-muted-foreground">It sends POST with header <code>Authorization: Bearer &lt;secret&gt;</code> and body <code>{'{"text": "..."}'}</code>.</p>
+        </div>
+      )}
+      {server.inbox_enabled && !issued && (
+        <div className="flex items-center gap-2 text-muted-foreground">
+          Lost the secret? <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => mut.mutate(true)}>Issue new secret</Button>
+        </div>
+      )}
+      {server.inbox_enabled && (
+        items && items.length > 0 ? (
+          <ul className="max-h-56 space-y-1 overflow-y-auto">
+            {items.map((m) => (
+              <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md border px-2 py-1">
+                <span className="min-w-0">
+                  <span className="block whitespace-pre-wrap break-words">{m.text}</span>
+                  <span className="text-muted-foreground">{formatDistanceToNow(new Date(m.created_at), { addSuffix: true })} · {m.read_at ? "read by agent" : "unread"}</span>
+                </span>
+                <Button size="icon" variant="ghost" className="size-6 shrink-0" aria-label="Delete message" onClick={() => del.mutate(m.id)}><Trash2 className="size-3" /></Button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-muted-foreground">No messages yet.</p>
+      )}
+    </section>
   );
 }

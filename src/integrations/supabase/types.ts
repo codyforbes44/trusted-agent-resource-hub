@@ -62,6 +62,7 @@ export type Database = {
         Row: {
           agent_id: string
           allow_files: boolean
+          allow_instructions: boolean
           allowed_tools: string[] | null
           created_at: string
           owner_id: string
@@ -70,6 +71,7 @@ export type Database = {
         Insert: {
           agent_id: string
           allow_files?: boolean
+          allow_instructions?: boolean
           allowed_tools?: string[] | null
           created_at?: string
           owner_id: string
@@ -78,6 +80,7 @@ export type Database = {
         Update: {
           agent_id?: string
           allow_files?: boolean
+          allow_instructions?: boolean
           allowed_tools?: string[] | null
           created_at?: string
           owner_id?: string
@@ -190,6 +193,51 @@ export type Database = {
         }
         Relationships: []
       }
+      remote_instructions: {
+        Row: {
+          created_at: string
+          id: string
+          owner_id: string
+          read_at: string | null
+          read_by_agent_id: string | null
+          server_id: string
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          owner_id: string
+          read_at?: string | null
+          read_by_agent_id?: string | null
+          server_id: string
+          text: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          owner_id?: string
+          read_at?: string | null
+          read_by_agent_id?: string | null
+          server_id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "remote_instructions_read_by_agent_id_fkey"
+            columns: ["read_by_agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "remote_instructions_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "remote_servers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       remote_servers: {
         Row: {
           auth_type: string
@@ -199,10 +247,18 @@ export type Database = {
           enabled: boolean
           header_name: string | null
           id: string
+          inbox_enabled: boolean
+          inbox_secret_hash: string | null
           last_checked_at: string | null
           last_error: string | null
           last_status: string | null
           name: string
+          oauth_account: string | null
+          oauth_ciphertext: string | null
+          oauth_connected_at: string | null
+          oauth_meta: Json | null
+          oauth_pending: string | null
+          oauth_state_hash: string | null
           owner_id: string
           url: string
         }
@@ -214,10 +270,18 @@ export type Database = {
           enabled?: boolean
           header_name?: string | null
           id?: string
+          inbox_enabled?: boolean
+          inbox_secret_hash?: string | null
           last_checked_at?: string | null
           last_error?: string | null
           last_status?: string | null
           name: string
+          oauth_account?: string | null
+          oauth_ciphertext?: string | null
+          oauth_connected_at?: string | null
+          oauth_meta?: Json | null
+          oauth_pending?: string | null
+          oauth_state_hash?: string | null
           owner_id: string
           url: string
         }
@@ -229,10 +293,18 @@ export type Database = {
           enabled?: boolean
           header_name?: string | null
           id?: string
+          inbox_enabled?: boolean
+          inbox_secret_hash?: string | null
           last_checked_at?: string | null
           last_error?: string | null
           last_status?: string | null
           name?: string
+          oauth_account?: string | null
+          oauth_ciphertext?: string | null
+          oauth_connected_at?: string | null
+          oauth_meta?: Json | null
+          oauth_pending?: string | null
+          oauth_state_hash?: string | null
           owner_id?: string
           url?: string
         }
