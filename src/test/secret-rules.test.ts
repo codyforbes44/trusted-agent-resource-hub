@@ -46,3 +46,14 @@ describe("agent dashboard access", () => {
     expect(fileActions("write")).toEqual({ read: true, write: true });
   });
 });
+
+describe("agent tool page", () => {
+  it("runs only granted, enabled tools", async () => {
+    const { remoteToolRefusal } = await import("@/lib/agent-dashboard-rules");
+    expect(remoteToolRefusal(null, null, "ask")).toMatch(/isn't granted/);
+    expect(remoteToolRefusal({ enabled: false }, { allowed_tools: null }, "ask")).toMatch(/turned this server off/);
+    expect(remoteToolRefusal({ enabled: true }, { allowed_tools: ["say"] }, "ask")).toMatch(/tool isn't granted/);
+    expect(remoteToolRefusal({ enabled: true }, { allowed_tools: ["ask"] }, "ask")).toBeNull();
+    expect(remoteToolRefusal({ enabled: true }, { allowed_tools: null }, "anything")).toBeNull();
+  });
+});

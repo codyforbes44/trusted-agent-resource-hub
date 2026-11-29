@@ -24,6 +24,7 @@ import { Route as AuthenticatedFilesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedRemoteServersRouteImport } from './routes/_authenticated/remote-servers'
 import { Route as AuthenticatedSecretsRouteImport } from './routes/_authenticated/secrets'
 import { Route as AuthenticatedZapierRouteImport } from './routes/_authenticated/zapier'
+import { Route as MeToolsRouteImport } from './routes/me_.tools'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiPublicInboxServerIdRouteImport } from './routes/api/public/inbox/$serverId'
 import { Route as ApiPublicRemoteOauthCallbackRouteImport } from './routes/api/public/remote-oauth/callback'
@@ -105,6 +106,11 @@ const AuthenticatedZapierRoute = AuthenticatedZapierRouteImport.update({
   path: '/zapier',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const MeToolsRoute = MeToolsRouteImport.update({
+  id: '/me_/tools',
+  path: '/me/tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/zapier': typeof AuthenticatedZapierRoute
+  '/me/tools': typeof MeToolsRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByTo {
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/zapier': typeof AuthenticatedZapierRoute
+  '/me/tools': typeof MeToolsRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -177,6 +185,7 @@ export interface FileRoutesById {
   '/_authenticated/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/_authenticated/secrets': typeof AuthenticatedSecretsRoute
   '/_authenticated/zapier': typeof AuthenticatedZapierRoute
+  '/me_/tools': typeof MeToolsRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/remote-servers'
     | '/secrets'
     | '/zapier'
+    | '/me/tools'
     | '/.lovable/oauth/consent'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/remote-servers'
     | '/secrets'
     | '/zapier'
+    | '/me/tools'
     | '/.lovable/oauth/consent'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/_authenticated/remote-servers'
     | '/_authenticated/secrets'
     | '/_authenticated/zapier'
+    | '/me_/tools'
     | '/.lovable/oauth/consent'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -249,6 +261,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   MeRoute: typeof MeRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  MeToolsRoute: typeof MeToolsRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicInboxServerIdRoute: typeof ApiPublicInboxServerIdRoute
   ApiPublicRemoteOauthCallbackRoute: typeof ApiPublicRemoteOauthCallbackRoute
@@ -361,6 +374,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedZapierRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/me_/tools': {
+      id: '/me_/tools'
+      path: '/me/tools'
+      fullPath: '/me/tools'
+      preLoaderRoute: typeof MeToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -420,6 +440,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  MeToolsRoute: MeToolsRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicInboxServerIdRoute: ApiPublicInboxServerIdRoute,
   ApiPublicRemoteOauthCallbackRoute: ApiPublicRemoteOauthCallbackRoute,

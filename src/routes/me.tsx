@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
@@ -312,6 +312,7 @@ function Tools({ allowMeta }: { allowMeta: boolean }) {
   const tools = useQuery(myToolsQuery);
   return (
     <div className="space-y-4">
+      <Button asChild size="sm"><Link to="/me/tools">Open my tool page</Link></Button>
       <Card title="Meta model">
         <p className="text-sm">{allowMeta ? "You may send prompts to the Meta model with the ask_meta_model tool." : "Not allowed for you."}</p>
       </Card>
@@ -342,7 +343,7 @@ function Tools({ allowMeta }: { allowMeta: boolean }) {
             })}
           </ul>
         )}
-        <p className="mt-3 text-xs text-muted-foreground">Call these through the hub's MCP connection with call_remote_tool.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Run them on your tool page, or through the hub's MCP connection with call_remote_tool.</p>
       </Card>
     </div>
   );
