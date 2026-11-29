@@ -14,3 +14,10 @@
 - [x] Show external-content notes and clear file-sharing state in owner UI
 - [x] Run security tests, full test suite, typecheck, and 16-tool manifest extraction
 - [ ] Owner-session browser verification — blocked because specific-owner session approval is unavailable in this sandbox
+
+# Meta model access controls
+- [x] Add per-agent daily cap with default 50 and preserve existing access switches
+- [x] Make every new-agent path explicitly opt out of Meta access
+- [x] Enforce and log UTC-daily cap in ask_meta_model and the agent dashboard
+- [x] Add usage display and owner cap control to the agent page
+- [x] Run rule tests, 44-test suite, typecheck, and 16-tool MCP manifest extraction

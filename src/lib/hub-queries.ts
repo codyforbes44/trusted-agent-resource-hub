@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { META_MODEL_ACTIVITY_TOOLS, utcDayStart } from "@/lib/meta-model-rules";
 
 async function fetchFiles() {
   const { data, error } = await supabase
@@ -27,13 +28,31 @@ export const secretsQuery = queryOptions({ queryKey: ["secrets"], queryFn: fetch
 async function fetchAgents() {
   const { data, error } = await supabase
     .from("agents")
-    .select("id, name, client_id, file_access, revoked, allow_meta_model, created_at, last_seen_at, secret_grants(secret_id)")
+    .select("id, name, client_id, file_access, revoked, allow_meta_model, meta_model_daily_cap, created_at, last_seen_at, secret_grants(secret_id)")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;
 }
 export type AgentRow = Awaited<ReturnType<typeof fetchAgents>>[number];
 export const agentsQuery = queryOptions({ queryKey: ["agents"], queryFn: fetchAgents });
+
+export const metaModelUsageQuery = (agentId: string) => {
+  const day = utcDayStart();
+  return queryOptions({
+    queryKey: ["meta-model-usage", agentId, day],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("activity_log")
+        .select("id", { count: "exact", head: true })
+        .eq("agent_id", agentId)
+        .in("tool", [...META_MODEL_ACTIVITY_TOOLS])
+        .gte("created_at", day);
+      if (error) throw error;
+      return count ?? 0;
+    },
+    refetchInterval: 10_000,
+  });
+};
 
 export const activityQuery = (limit = 200) =>
   queryOptions({

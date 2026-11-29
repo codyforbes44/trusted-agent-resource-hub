@@ -111,6 +111,7 @@ export type Database = {
           file_access: string
           id: string
           last_seen_at: string | null
+          meta_model_daily_cap: number
           name: string
           owner_id: string
           revoked: boolean
@@ -123,6 +124,7 @@ export type Database = {
           file_access?: string
           id?: string
           last_seen_at?: string | null
+          meta_model_daily_cap?: number
           name: string
           owner_id: string
           revoked?: boolean
@@ -135,6 +137,7 @@ export type Database = {
           file_access?: string
           id?: string
           last_seen_at?: string | null
+          meta_model_daily_cap?: number
           name?: string
           owner_id?: string
           revoked?: boolean

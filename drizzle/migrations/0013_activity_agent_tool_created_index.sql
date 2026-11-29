@@ -1,0 +1,1 @@
+CREATE INDEX activity_log_agent_tool_created_idx ON public.activity_log (agent_id, tool, created_at);

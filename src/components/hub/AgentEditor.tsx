@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Bot, Check, KeyRound, Network, Pencil, ShieldOff, ShieldCheck, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { AgentRow, RemoteServerRow } from "@/lib/hub-queries";
+import { metaModelUsageQuery, type AgentRow, type RemoteServerRow } from "@/lib/hub-queries";
+import { parseMetaDailyCap } from "@/lib/meta-model-rules";
 import { Timestamp } from "@/components/hub/Timestamp";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +23,7 @@ export function useAgentActions() {
   const qc = useQueryClient();
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["agents"] }), qc.invalidateQueries({ queryKey: ["secrets"] })]);
   const update = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: { name?: string; file_access?: "none" | "read" | "write"; revoked?: boolean; allow_meta_model?: boolean } }) => {
+    mutationFn: async ({ id, patch }: { id: string; patch: { name?: string; file_access?: "none" | "read" | "write"; revoked?: boolean; allow_meta_model?: boolean; meta_model_daily_cap?: number } }) => {
       const { error } = await supabase.from("agents").update(patch).eq("id", id);
       if (error) throw error;
     },
@@ -107,7 +108,7 @@ export function AgentCard({
 }: {
   agent: AgentRow;
   secrets: { id: string; name: string }[];
-  onUpdate: (patch: { name?: string; file_access?: "none" | "read" | "write"; revoked?: boolean; allow_meta_model?: boolean }) => void;
+  onUpdate: (patch: { name?: string; file_access?: "none" | "read" | "write"; revoked?: boolean; allow_meta_model?: boolean; meta_model_daily_cap?: number }) => void;
   onGrant: (secretId: string, on: boolean) => void;
   remoteServers: RemoteServerRow[];
   onRemoteGrant: (serverId: string, allowed: string[] | null | false) => void;
@@ -117,6 +118,9 @@ export function AgentCard({
 }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(agent.name);
+  const [capDraft, setCapDraft] = useState(String(agent.meta_model_daily_cap));
+  const usage = useQuery(metaModelUsageQuery(agent.id));
+  useEffect(() => setCapDraft(String(agent.meta_model_daily_cap)), [agent.meta_model_daily_cap]);
   const granted = new Set(agent.secret_grants.map((g) => g.secret_id));
 
   return (
@@ -197,10 +201,40 @@ export function AgentCard({
           )}
         </div>
 
-        <label className="flex min-h-10 items-center justify-between gap-3 text-xs">
-          <span className="text-muted-foreground">May use Meta model</span>
-          <Switch checked={agent.allow_meta_model} onCheckedChange={(v) => onUpdate({ allow_meta_model: v })} aria-label={`Let ${agent.name} use the Meta model`} />
-        </label>
+        <div className="space-y-3 rounded-md border p-3">
+          <label className="flex min-h-10 items-center justify-between gap-3 text-xs">
+            <span className="text-muted-foreground">May use Meta model</span>
+            <Switch checked={agent.allow_meta_model} onCheckedChange={(v) => onUpdate({ allow_meta_model: v })} aria-label={`Let ${agent.name} use the Meta model`} />
+          </label>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const cap = parseMetaDailyCap(capDraft);
+              if (cap === null) {
+                toast.error("Daily cap must be a whole number of 0 or more.");
+                return;
+              }
+              if (cap !== agent.meta_model_daily_cap) onUpdate({ meta_model_daily_cap: cap });
+            }}
+          >
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+              <label htmlFor={`meta-cap-${agent.id}`} className="text-muted-foreground">Daily Meta cap (UTC)</label>
+              <span className="font-mono text-[11px] text-muted-foreground">default 50</span>
+            </div>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <Input
+                id={`meta-cap-${agent.id}`}
+                type="number" min={0} step={1} inputMode="numeric"
+                value={capDraft} onChange={(e) => setCapDraft(e.target.value)}
+                aria-label={`Daily Meta model cap for ${agent.name}`}
+              />
+              <Button type="submit" size="sm" variant="outline" className="min-h-10">Save cap</Button>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground" role="status">
+              Meta today: <span className="font-medium text-foreground">{usage.data ?? "…"}</span> / {agent.meta_model_daily_cap} calls (UTC)
+            </p>
+          </form>
+        </div>
 
         <RemoteAccess agentId={agent.id} agentName={agent.name} servers={remoteServers} onChange={onRemoteGrant} onFiles={onRemoteFiles} onInstructions={onRemoteInstructions} />
       </div>

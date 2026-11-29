@@ -3,7 +3,7 @@ import { z } from "zod";
 import { resolveAgent, log } from "../agent";
 import { saveResult } from "../file-forward";
 import { saveRefusal } from "../file-forward-rules";
-import { metaRefusal } from "../../meta-model-rules";
+import { DEFAULT_META_MODEL_DAILY_CAP, metaRefusal } from "../../meta-model-rules";
 
 export default defineTool({
   name: "ask_meta_model",
@@ -19,11 +19,17 @@ export default defineTool({
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   handler: async ({ prompt, instructions, save_result_as, save_folder }, ctx) => {
     const s = await resolveAgent(ctx);
-    const { data: row } = await s.supabase.from("agents").select("allow_meta_model").eq("id", s.agent.id).single();
+    const { data: row } = await s.supabase.from("agents").select("allow_meta_model, meta_model_daily_cap").eq("id", s.agent.id).single();
     const refusal = metaRefusal({ allow_meta_model: row?.allow_meta_model ?? false }) ?? (save_result_as ? saveRefusal(s.agent.file_access) : null);
     if (refusal) {
       await log(s, "ask_meta_model", null, false, refusal);
       throw new ToolError(refusal);
+    }
+    const { checkMetaDailyCap } = await import("../../meta-model-cap.server");
+    const cap = await checkMetaDailyCap(s.supabase, { id: s.agent.id, meta_model_daily_cap: row?.meta_model_daily_cap ?? DEFAULT_META_MODEL_DAILY_CAP });
+    if (cap.refusal) {
+      await log(s, "ask_meta_model", null, false, cap.refusal);
+      throw new ToolError(cap.refusal);
     }
     const { askMetaModel } = await import("../../meta-model.server");
     const started = Date.now();

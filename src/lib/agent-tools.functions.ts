@@ -9,7 +9,7 @@ import { metaRefusal } from "./meta-model-rules";
 type Sb = SupabaseClient<Database>;
 
 async function activeAgent(sb: Sb, userId: string) {
-  const { data } = await sb.from("agents").select("id, name, owner_id, revoked, allow_meta_model").eq("user_id", userId).maybeSingle();
+  const { data } = await sb.from("agents").select("id, name, owner_id, revoked, allow_meta_model, meta_model_daily_cap").eq("user_id", userId).maybeSingle();
   if (!data || data.revoked) throw new Error("Only an active agent account can run tools here.");
   return data;
 }
@@ -68,6 +68,12 @@ export const askMyMetaModel = createServerFn({ method: "POST" })
     if (refusal) {
       await logCall(sb, agent, "ask_meta_model", null, false, refusal);
       return { ok: false as const, text: refusal };
+    }
+    const { checkMetaDailyCap } = await import("./meta-model-cap.server");
+    const cap = await checkMetaDailyCap(sb, agent);
+    if (cap.refusal) {
+      await logCall(sb, agent, "ask_meta_model", null, false, cap.refusal);
+      return { ok: false as const, text: cap.refusal };
     }
     const started = Date.now();
     try {

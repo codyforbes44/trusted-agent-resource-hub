@@ -85,6 +85,20 @@
       "when": 1795989746299,
       "tag": "0011_remote_servers_hide_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795991881031,
+      "tag": "0012_agents_meta_model_daily_cap",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795991932577,
+      "tag": "0013_activity_agent_tool_created_index",
+      "breakpoints": true
     }
   ]
 }
