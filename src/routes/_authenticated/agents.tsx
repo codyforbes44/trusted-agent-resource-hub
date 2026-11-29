@@ -4,9 +4,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
 import { formatDistanceToNow } from "date-fns";
-import { Bot, Check, KeyRound, Pencil, Plug, ShieldOff, ShieldCheck, Trash2 } from "lucide-react";
+import { Bot, Check, KeyRound, Network, Pencil, Plug, ShieldOff, ShieldCheck, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { agentsQuery, secretsQuery, type AgentRow } from "@/lib/hub-queries";
+import { agentsQuery, remoteServersQuery, secretsQuery, type AgentRow, type RemoteServerRow } from "@/lib/hub-queries";
 import { pageHead } from "@/lib/head";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { PageHeader, EmptyState } from "@/components/hub/AppShell";
@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/agents")({
   head: () => pageHead("Agents", "Identities and permissions for every AI agent connected to your hub."),
   loader: ({ context }) =>
-    Promise.all([context.queryClient.ensureQueryData(agentsQuery), context.queryClient.ensureQueryData(secretsQuery)]),
+    Promise.all([context.queryClient.ensureQueryData(agentsQuery), context.queryClient.ensureQueryData(secretsQuery), context.queryClient.ensureQueryData(remoteServersQuery)]),
   component: AgentsPage,
 });
 
@@ -29,6 +29,7 @@ const ACCESS_LABEL = { none: "No file access", read: "Read files", write: "Read 
 function AgentsPage() {
   const { data: agents } = useSuspenseQuery(agentsQuery);
   const { data: secrets } = useSuspenseQuery(secretsQuery);
+  const { data: remoteServers } = useSuspenseQuery(remoteServersQuery);
   const qc = useQueryClient();
   const [deleting, setDeleting] = useState<AgentRow | null>(null);
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["agents"] }), qc.invalidateQueries({ queryKey: ["secrets"] })]);
@@ -54,6 +55,23 @@ function AgentsPage() {
       }
     },
     onSuccess: refresh,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const remoteGrant = useMutation({
+    mutationFn: async ({ agentId, serverId, allowed }: { agentId: string; serverId: string; allowed: string[] | null | false }) => {
+      if (allowed === false) {
+        const { error } = await supabase.from("agent_remote_grants").delete().eq("agent_id", agentId).eq("server_id", serverId);
+        if (error) throw error;
+      } else {
+        const { data: u } = await supabase.auth.getUser();
+        const { error } = await supabase
+          .from("agent_remote_grants")
+          .upsert({ agent_id: agentId, server_id: serverId, owner_id: u.user!.id, allowed_tools: allowed }, { onConflict: "agent_id,server_id" });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["remote-servers"] }),
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -102,6 +120,8 @@ function AgentsPage() {
               secrets={secrets.map((s) => ({ id: s.id, name: s.name }))}
               onUpdate={(patch) => update.mutate({ id: a.id, patch })}
               onGrant={(secretId, on) => grant.mutate({ agentId: a.id, secretId, on })}
+              remoteServers={remoteServers}
+              onRemoteGrant={(serverId, allowed) => remoteGrant.mutate({ agentId: a.id, serverId, allowed })}
               onDelete={() => setDeleting(a)}
             />
           ))}
@@ -131,12 +151,16 @@ function AgentCard({
   secrets,
   onUpdate,
   onGrant,
+  remoteServers,
+  onRemoteGrant,
   onDelete,
 }: {
   agent: AgentRow;
   secrets: { id: string; name: string }[];
   onUpdate: (patch: { name?: string; file_access?: "none" | "read" | "write"; revoked?: boolean }) => void;
   onGrant: (secretId: string, on: boolean) => void;
+  remoteServers: RemoteServerRow[];
+  onRemoteGrant: (serverId: string, allowed: string[] | null | false) => void;
   onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -216,6 +240,8 @@ function AgentCard({
             </ul>
           )}
         </div>
+
+        <RemoteAccess agentId={agent.id} agentName={agent.name} servers={remoteServers} onChange={onRemoteGrant} />
       </div>
 
       <footer className="flex flex-wrap gap-2 border-t p-3">
@@ -227,5 +253,65 @@ function AgentCard({
         <Button size="sm" variant="ghost" onClick={onDelete}><Trash2 /> Remove</Button>
       </footer>
     </article>
+  );
+}
+
+function RemoteAccess({
+  agentId,
+  agentName,
+  servers,
+  onChange,
+}: {
+  agentId: string;
+  agentName: string;
+  servers: RemoteServerRow[];
+  onChange: (serverId: string, allowed: string[] | null | false) => void;
+}) {
+  return (
+    <div>
+      <p className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground"><Network className="size-3" /> Remote servers it may use</p>
+      {servers.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No remote servers added yet. <Link to="/remote-servers" className="text-primary underline-offset-2 hover:underline">Add one</Link></p>
+      ) : (
+        <ul className="space-y-2">
+          {servers.map((s) => {
+            const g = s.agent_remote_grants.find((x) => x.agent_id === agentId);
+            const allowed = g ? g.allowed_tools : undefined;
+            return (
+              <li key={s.id} className="rounded-md border p-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                  <label className="flex min-w-0 cursor-pointer items-center gap-2 font-mono text-[11px]">
+                    <Checkbox className="size-3.5" aria-label={`Allow ${agentName} to use ${s.name}`} checked={!!g} onCheckedChange={(v) => onChange(s.id, v === true ? null : false)} />
+                    <span className="truncate">{s.name}</span>
+                    {!s.enabled && <span className="text-muted-foreground">(off)</span>}
+                  </label>
+                  {g && s.tools.length > 0 && (
+                    <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <Checkbox className="size-3.5" checked={allowed === null} onCheckedChange={(v) => onChange(s.id, v === true ? null : [])} />
+                      All tools
+                    </label>
+                  )}
+                </div>
+                {g && allowed !== null && allowed !== undefined && (
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {s.tools.map((t) => {
+                      const on = allowed.includes(t.name);
+                      return (
+                        <li key={t.name}>
+                          <label className={cn("flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px]", on ? "border-primary/50 bg-primary/10 text-primary" : "text-muted-foreground")}>
+                            <Checkbox className="size-3" checked={on} onCheckedChange={(v) => onChange(s.id, v === true ? [...allowed, t.name] : allowed.filter((n) => n !== t.name))} />
+                            {t.name}
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

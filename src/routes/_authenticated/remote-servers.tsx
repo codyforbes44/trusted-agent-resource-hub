@@ -1,0 +1,225 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+import { useWebMCP } from "use-webmcp-tool";
+import { formatDistanceToNow } from "date-fns";
+import { CircleAlert, CircleCheck, Network, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { remoteServersQuery, type RemoteServerRow } from "@/lib/hub-queries";
+import { saveRemoteServer, testRemoteServer } from "@/lib/remote-mcp.functions";
+import { pageHead } from "@/lib/head";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
+import { PageHeader, EmptyState } from "@/components/hub/AppShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/remote-servers")({
+  head: () => pageHead("Remote servers", "Outside MCP servers the hub relays to your agents."),
+  loader: ({ context }) => context.queryClient.ensureQueryData(remoteServersQuery),
+  component: RemoteServersPage,
+});
+
+type AuthType = "none" | "bearer" | "header";
+const AUTH_LABEL: Record<AuthType, string> = { none: "No sign-in", bearer: "Bearer token / API key", header: "Custom header" };
+
+function RemoteServersPage() {
+  const { data: servers } = useSuspenseQuery(remoteServersQuery);
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<RemoteServerRow | "new" | null>(null);
+  const [deleting, setDeleting] = useState<RemoteServerRow | null>(null);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["remote-servers"] });
+  const test = useServerFn(testRemoteServer);
+
+  const testMut = useMutation({
+    mutationFn: (id: string) => test({ data: { id } }),
+    onSuccess: async (r) => {
+      await refresh();
+      if (r.ok) toast.success(`Connected · ${r.toolCount} tools found`);
+      else toast.error(`Connection failed: ${r.error}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const toggle = useMutation({
+    mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) => {
+      const { error } = await supabase.from("remote_servers").update({ enabled }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("remote_servers").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([refresh(), qc.invalidateQueries({ queryKey: ["agents"] })]);
+      toast.success("Server removed");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  useWebMCP({
+    name: "list_remote_servers",
+    description: "List remote MCP servers added to the hub, their status and tool counts.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () =>
+      runWebMCPTool("list_remote_servers", () =>
+        servers.length === 0
+          ? "No remote servers."
+          : servers.map((s) => `${s.name} (${s.url}) — ${s.enabled ? "on" : "off"}, ${s.last_status ?? "untested"}, ${s.tools.length} tools, ${s.agent_remote_grants.length} agents`).join("\n"),
+      ),
+  });
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Relay"
+        title="Remote servers"
+        description="Add outside MCP servers. The hub connects to them and passes their tools to the agents you choose — every call is logged."
+        actions={<Button size="sm" onClick={() => setEditing("new")}><Plus /> Add server</Button>}
+      />
+      {servers.length === 0 ? (
+        <EmptyState icon={Network} title="No remote servers yet" body="Add a server's address and sign-in key, test it, then choose which agents may use it on the Agents page." action={<Button size="sm" onClick={() => setEditing("new")}><Plus /> Add server</Button>} />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {servers.map((s) => (
+            <article key={s.id} className={cn("rounded-lg border bg-card", !s.enabled && "opacity-70")}>
+              <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b p-4">
+                <div className="min-w-0">
+                  <h2 className="truncate font-semibold">{s.name}</h2>
+                  <p className="truncate font-mono text-xs text-muted-foreground">{s.url}</p>
+                </div>
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {s.enabled ? "On" : "Off"}
+                  <Switch aria-label={`Turn ${s.name} on or off`} checked={s.enabled} onCheckedChange={(v) => toggle.mutate({ id: s.id, enabled: v })} />
+                </label>
+              </header>
+              <div className="space-y-3 p-4 text-xs">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <StatusBadge status={s.last_status} />
+                  <span className="text-muted-foreground">{AUTH_LABEL[s.auth_type as AuthType] ?? s.auth_type}</span>
+                  <span className="text-muted-foreground">{s.agent_remote_grants.length} agent{s.agent_remote_grants.length === 1 ? "" : "s"} allowed</span>
+                  {s.last_checked_at && <span className="text-muted-foreground">checked {formatDistanceToNow(new Date(s.last_checked_at), { addSuffix: true })}</span>}
+                </div>
+                {s.last_status === "error" && s.last_error && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-destructive">{s.last_error}</p>}
+                <div>
+                  <p className="mb-1.5 text-muted-foreground">Tools ({s.tools.length})</p>
+                  {s.tools.length === 0 ? (
+                    <p className="text-muted-foreground">Test the connection to load tools.</p>
+                  ) : (
+                    <ul className="max-h-48 space-y-1 overflow-y-auto">
+                      {s.tools.map((t) => (
+                        <li key={t.name} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md border px-2 py-1">
+                          <span className="min-w-0"><span className="font-mono">{t.name}</span>{t.description && <span className="block truncate text-muted-foreground">{t.description}</span>}</span>
+                          <span className={cn("shrink-0 self-center rounded px-1.5 py-0.5 text-[10px]", t.readOnly ? "bg-primary/10 text-primary" : "bg-amber-500/10 text-amber-500")}>{t.readOnly ? "read-only" : "can change"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+              <footer className="flex flex-wrap gap-2 border-t p-3">
+                <Button size="sm" variant="outline" disabled={testMut.isPending && testMut.variables === s.id} onClick={() => testMut.mutate(s.id)}>
+                  <RefreshCw className={cn(testMut.isPending && testMut.variables === s.id && "animate-spin")} /> Test & refresh tools
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setEditing(s)}><Pencil /> Edit</Button>
+                <Button size="sm" variant="ghost" onClick={() => setDeleting(s)}><Trash2 /> Remove</Button>
+              </footer>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {editing && (
+        <ServerDialog
+          server={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(id) => { setEditing(null); void refresh(); testMut.mutate(id); }}
+        />
+      )}
+
+      <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {deleting?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>Agents immediately lose access to its tools, and its saved key is deleted.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deleting && remove.mutate(deleting.id)}>Remove</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function StatusBadge({ status }: { status: string | null }) {
+  if (status === "ok") return <span className="flex items-center gap-1 text-primary"><CircleCheck className="size-3.5" /> Connected</span>;
+  if (status === "error") return <span className="flex items-center gap-1 text-destructive"><CircleAlert className="size-3.5" /> Failing</span>;
+  return <span className="text-muted-foreground">Not tested</span>;
+}
+
+function ServerDialog({ server, onClose, onSaved }: { server: RemoteServerRow | null; onClose: () => void; onSaved: (id: string) => void }) {
+  const save = useServerFn(saveRemoteServer);
+  const [name, setName] = useState(server?.name ?? "");
+  const [url, setUrl] = useState(server?.url ?? "https://");
+  const [authType, setAuthType] = useState<AuthType>((server?.auth_type as AuthType) ?? "bearer");
+  const [headerName, setHeaderName] = useState(server?.header_name ?? "");
+  const [token, setToken] = useState("");
+  const mut = useMutation({
+    mutationFn: () =>
+      save({ data: { id: server?.id, name, url, auth_type: authType, header_name: authType === "header" ? headerName : undefined, token: token || undefined } }),
+    onSuccess: (r) => { toast.success("Server saved"); onSaved(r.id); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{server ? `Edit ${server.name}` : "Add remote server"}</DialogTitle>
+          <DialogDescription>Keys are encrypted and never shown again or passed to agents.</DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); mut.mutate(); }}>
+          <div className="space-y-1.5"><Label htmlFor="rs-name">Name</Label><Input id="rs-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="github" required /></div>
+          <div className="space-y-1.5"><Label htmlFor="rs-url">Server address</Label><Input id="rs-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/mcp" required /></div>
+          <div className="space-y-1.5">
+            <Label htmlFor="rs-auth">Sign-in</Label>
+            <Select value={authType} onValueChange={(v) => setAuthType(v as AuthType)}>
+              <SelectTrigger id="rs-auth" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(Object.keys(AUTH_LABEL) as AuthType[]).map((k) => <SelectItem key={k} value={k}>{AUTH_LABEL[k]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          {authType === "header" && (
+            <div className="space-y-1.5"><Label htmlFor="rs-header">Header name</Label><Input id="rs-header" value={headerName} onChange={(e) => setHeaderName(e.target.value)} placeholder="X-API-Key" required /></div>
+          )}
+          {authType !== "none" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="rs-token">{authType === "bearer" ? "Token or API key" : "Header value"}</Label>
+              <Input id="rs-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={server ? "Leave blank to keep the saved key" : ""} required={!server || server.auth_type === "none"} />
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={mut.isPending}>{mut.isPending ? "Saving…" : "Save & test"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -36,3 +36,4 @@ use the editor.
 - Agent permissions (file_access, secret_grants, agent_visible) are enforced in MCP handlers, since the token acts as the owner under RLS. Why: RLS cannot distinguish agents.
 - Sign-in is email/password at `/login`, which must honour the `next` param (OAuth consent return). Protected pages live under `src/routes/_authenticated/`.
 - WebMCP browser tools are read/filter only and wrapped with `runWebMCPTool`.
+- Remote MCP relay: owner-added servers live in `remote_servers` (token encrypted in `ciphertext`, never selected into the browser); per-agent access in `agent_remote_grants` (`allowed_tools` null = all). The hub calls remote servers from server code (`src/lib/remote-mcp.server.ts`) and MCP handlers enforce grants + log every call. Why: agents never see remote credentials and RLS cannot distinguish agents.

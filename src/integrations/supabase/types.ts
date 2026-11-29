@@ -58,6 +58,45 @@ export type Database = {
           },
         ]
       }
+      agent_remote_grants: {
+        Row: {
+          agent_id: string
+          allowed_tools: string[] | null
+          created_at: string
+          owner_id: string
+          server_id: string
+        }
+        Insert: {
+          agent_id: string
+          allowed_tools?: string[] | null
+          created_at?: string
+          owner_id: string
+          server_id: string
+        }
+        Update: {
+          agent_id?: string
+          allowed_tools?: string[] | null
+          created_at?: string
+          owner_id?: string
+          server_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_remote_grants_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_remote_grants_server_id_fkey"
+            columns: ["server_id"]
+            isOneToOne: false
+            referencedRelation: "remote_servers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agents: {
         Row: {
           client_id: string
@@ -145,6 +184,54 @@ export type Database = {
           size_bytes?: number
           storage_path?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      remote_servers: {
+        Row: {
+          auth_type: string
+          cached_tools: Json
+          ciphertext: string | null
+          created_at: string
+          enabled: boolean
+          header_name: string | null
+          id: string
+          last_checked_at: string | null
+          last_error: string | null
+          last_status: string | null
+          name: string
+          owner_id: string
+          url: string
+        }
+        Insert: {
+          auth_type?: string
+          cached_tools?: Json
+          ciphertext?: string | null
+          created_at?: string
+          enabled?: boolean
+          header_name?: string | null
+          id?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_status?: string | null
+          name: string
+          owner_id: string
+          url: string
+        }
+        Update: {
+          auth_type?: string
+          cached_tools?: Json
+          ciphertext?: string | null
+          created_at?: string
+          enabled?: boolean
+          header_name?: string | null
+          id?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_status?: string | null
+          name?: string
+          owner_id?: string
+          url?: string
         }
         Relationships: []
       }

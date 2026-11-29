@@ -237,6 +237,92 @@
           "additionalProperties": false
         },
         "outputSchema": null
+      },
+      {
+        "name": "list_remote_servers",
+        "title": "List remote servers",
+        "description": "List the remote MCP servers the owner lets this agent use through the hub.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_remote_tools",
+        "title": "List remote tools",
+        "description": "List the tools this agent may call on a granted remote server, with their input schemas.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "server": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "Server name from list_remote_servers."
+            }
+          },
+          "required": [
+            "server"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "call_remote_tool",
+        "title": "Call remote tool",
+        "description": "Run a permitted tool on a granted remote MCP server through the hub and return its result.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "server": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "Server name from list_remote_servers."
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Tool name from list_remote_tools."
+            },
+            "arguments": {
+              "description": "Arguments matching the tool's input schema.",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "server",
+            "tool"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
       }
     ]
   }
