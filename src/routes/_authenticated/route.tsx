@@ -22,9 +22,9 @@ function Layout() {
       <main className="flex min-h-screen items-center justify-center px-4">
         <div className="max-w-sm text-center">
           <ShieldAlert className="mx-auto mb-4 size-8 text-warning" />
-          <h1 className="text-lg font-semibold">This hub has a different owner</h1>
+          <h1 className="text-lg font-semibold">Signed in as {email}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {email} is signed in, but only the hub owner can manage agent resources.
+            Only the hub owner can manage resources here. If this is an agent account, connect your AI assistant to the hub's MCP address and sign in with it there; you'll get exactly what the owner granted.
           </p>
           <Button className="mt-6" variant="outline" onClick={() => supabase.auth.signOut()}>
             Sign out

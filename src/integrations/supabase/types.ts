@@ -114,6 +114,7 @@ export type Database = {
           name: string
           owner_id: string
           revoked: boolean
+          user_id: string | null
         }
         Insert: {
           allow_meta_model?: boolean
@@ -125,6 +126,7 @@ export type Database = {
           name: string
           owner_id: string
           revoked?: boolean
+          user_id?: string | null
         }
         Update: {
           allow_meta_model?: boolean
@@ -136,6 +138,7 @@ export type Database = {
           name?: string
           owner_id?: string
           revoked?: boolean
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -428,8 +431,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      agent_owner_id: { Args: never; Returns: string }
       is_owner: { Args: never; Returns: boolean }
+      my_agent_id: { Args: never; Returns: string }
+      my_agent_server_ids: {
+        Args: { _instructions?: boolean }
+        Returns: string[]
+      }
+      my_file_access: { Args: never; Returns: string }
+      my_secret_ids: { Args: never; Returns: string[] }
       owner_exists: { Args: never; Returns: boolean }
+      touch_my_agent: { Args: never; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

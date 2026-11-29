@@ -6,13 +6,13 @@ export type AgentSession = Awaited<ReturnType<typeof resolveAgent>>;
 /** Identify the calling agent by its OAuth client, enforce owner + revocation, and touch last_seen. */
 export async function resolveAgent(ctx: ToolContext) {
   if (!ctx.isAuthenticated()) throw new ToolError("Not authenticated.");
-  const ownerId = ctx.getUserId();
+  const userId = ctx.getUserId();
   const clientId = ctx.getClientId();
-  if (!ownerId || !clientId) throw new ToolError("Missing caller identity.");
+  if (!userId || !clientId) throw new ToolError("Missing caller identity.");
   const supabase = supabaseForUser(ctx);
 
   const { data: isOwner } = await supabase.rpc("is_owner");
-  if (!isOwner) throw new ToolError("This account is not the owner of this hub.");
+  if (!isOwner) return resolveAgentAccount(supabase, userId);
 
   let { data: agent } = await supabase
     .from("agents")
@@ -23,7 +23,7 @@ export async function resolveAgent(ctx: ToolContext) {
   if (!agent) {
     const { data: created, error } = await supabase
       .from("agents")
-      .insert({ owner_id: ownerId, client_id: clientId, name: `Agent ${clientId.slice(0, 8)}`, last_seen_at: new Date().toISOString() })
+      .insert({ owner_id: userId, client_id: clientId, name: `Agent ${clientId.slice(0, 8)}`, last_seen_at: new Date().toISOString() })
       .select("id, name, client_id, file_access, revoked, created_at")
       .single();
     if (error || !created) throw new ToolError("Could not register this agent.");
@@ -31,12 +31,26 @@ export async function resolveAgent(ctx: ToolContext) {
   } else {
     await supabase.from("agents").update({ last_seen_at: new Date().toISOString() }).eq("id", agent.id);
   }
+  const ownerId = userId;
 
   if (agent.revoked) {
     await log({ supabase, ownerId, agent }, "access_denied", null, false, "Agent revoked");
     throw new ToolError("This agent's access has been revoked by the owner.");
   }
   return { supabase, ownerId, agent };
+}
+
+/** A non-owner caller must be an agent account the owner linked; it acts for the owner under agent RLS. */
+async function resolveAgentAccount(supabase: ReturnType<typeof supabaseForUser>, userId: string) {
+  const { data: agent } = await supabase
+    .from("agents")
+    .select("id, name, client_id, file_access, revoked, created_at, owner_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!agent) throw new ToolError("This account is not linked to an agent on this hub. Ask the owner to add it on the Agents page.");
+  if (agent.revoked) throw new ToolError("This agent's access has been revoked by the owner.");
+  await supabase.rpc("touch_my_agent");
+  return { supabase, ownerId: agent.owner_id, agent };
 }
 
 export async function log(
