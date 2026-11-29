@@ -3,7 +3,7 @@
 - [x] Shared building blocks (Section, ListRow, ConfirmButton, CopyButton, ResponsiveDialog, LoadMore)
 - [x] Agent pages as real routes under /me
 - [x] Hide remote-server credential columns from signed-in users
-- [ ] Owner pages: Activity, Files, Secrets, Conversations (search/filters in URL, load more, confirms)
-- [ ] Owner pages: Agents and Remote servers detail pages
-- [ ] Overview, Connect, sign-in polish
-- [ ] Browser check at 390 / 820 / 1280 as owner
+- [x] Owner pages: Activity, Files, Secrets, Conversations (search/filters in URL, load more, confirms)
+- [x] Owner pages: Agents and Remote servers detail pages
+- [x] Overview, Connect, sign-in polish
+- [x] Browser check at 390 / 820 / 1280 as owner
