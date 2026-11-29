@@ -27,7 +27,7 @@ export const Route = createFileRoute("/api/public/inbox/$serverId")({
         const { error } = await supabaseAdmin.from("remote_instructions").insert({ owner_id: s.owner_id, server_id: s.id, text: parsed.data.text });
         if (error) return reply(500, "Could not store");
         const { storeTranscript, saveInboxFile } = await import("@/lib/conversations.server");
-        await storeTranscript(supabaseAdmin, s.owner_id, s.id, parsed.data.text, "inbox").catch((e) => console.error("inbox transcript", e));
+        await storeTranscript(supabaseAdmin, s.owner_id, s.id, parsed.data.text, "inbox", s.name.slice(0, 40)).catch((e) => console.error("inbox transcript", e));
         await saveInboxFile(supabaseAdmin, s.owner_id, s.name, parsed.data.text).catch((e) => console.error("inbox file", e));
         return reply(200, "ok");
       },

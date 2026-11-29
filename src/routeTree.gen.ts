@@ -22,6 +22,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedFilesRouteImport } from './routes/_authenticated/files'
 import { Route as AuthenticatedRemoteServersRouteImport } from './routes/_authenticated/remote-servers'
 import { Route as AuthenticatedSecretsRouteImport } from './routes/_authenticated/secrets'
+import { Route as AuthenticatedZapierRouteImport } from './routes/_authenticated/zapier'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiPublicInboxServerIdRouteImport } from './routes/api/public/inbox/$serverId'
 import { Route as ApiPublicRemoteOauthCallbackRouteImport } from './routes/api/public/remote-oauth/callback'
@@ -93,6 +94,11 @@ const AuthenticatedSecretsRoute = AuthenticatedSecretsRouteImport.update({
   path: '/secrets',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedZapierRoute = AuthenticatedZapierRouteImport.update({
+  id: '/zapier',
+  path: '/zapier',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/files': typeof AuthenticatedFilesRoute
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
+  '/zapier': typeof AuthenticatedZapierRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/files': typeof AuthenticatedFilesRoute
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
+  '/zapier': typeof AuthenticatedZapierRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/_authenticated/files': typeof AuthenticatedFilesRoute
   '/_authenticated/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/_authenticated/secrets': typeof AuthenticatedSecretsRoute
+  '/_authenticated/zapier': typeof AuthenticatedZapierRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/files'
     | '/remote-servers'
     | '/secrets'
+    | '/zapier'
     | '/.lovable/oauth/consent'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
     | '/files'
     | '/remote-servers'
     | '/secrets'
+    | '/zapier'
     | '/.lovable/oauth/consent'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/_authenticated/files'
     | '/_authenticated/remote-servers'
     | '/_authenticated/secrets'
+    | '/_authenticated/zapier'
     | '/.lovable/oauth/consent'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -322,6 +334,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSecretsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/zapier': {
+      id: '/_authenticated/zapier'
+      path: '/zapier'
+      fullPath: '/zapier'
+      preLoaderRoute: typeof AuthenticatedZapierRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -355,6 +374,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFilesRoute: typeof AuthenticatedFilesRoute
   AuthenticatedRemoteServersRoute: typeof AuthenticatedRemoteServersRoute
   AuthenticatedSecretsRoute: typeof AuthenticatedSecretsRoute
+  AuthenticatedZapierRoute: typeof AuthenticatedZapierRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -366,6 +386,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFilesRoute: AuthenticatedFilesRoute,
   AuthenticatedRemoteServersRoute: AuthenticatedRemoteServersRoute,
   AuthenticatedSecretsRoute: AuthenticatedSecretsRoute,
+  AuthenticatedZapierRoute: AuthenticatedZapierRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
