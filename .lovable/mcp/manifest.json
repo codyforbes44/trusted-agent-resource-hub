@@ -498,6 +498,49 @@
           "additionalProperties": false
         },
         "outputSchema": null
+      },
+      {
+        "name": "ask_meta_model",
+        "title": "Ask Meta model",
+        "description": "Send a prompt to the owner's Meta model (muse-wonder-1.0); the hub calls Meta with its own key and returns the reply. Optionally save the reply as a file (needs read-and-write file access). Requires the owner's 'May use Meta model' permission.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "prompt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100000,
+              "description": "The prompt to send."
+            },
+            "instructions": {
+              "description": "Optional system instructions.",
+              "type": "string",
+              "maxLength": 10000
+            },
+            "save_result_as": {
+              "description": "Optional file name to save the reply as.",
+              "type": "string",
+              "maxLength": 200
+            },
+            "save_folder": {
+              "description": "Folder for the saved reply; defaults to Meta.",
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "prompt"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
       }
     ]
   }

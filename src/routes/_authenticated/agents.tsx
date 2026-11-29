@@ -36,7 +36,7 @@ function AgentsPage() {
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["agents"] }), qc.invalidateQueries({ queryKey: ["secrets"] })]);
 
   const update = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: { name?: string; file_access?: "none" | "read" | "write"; revoked?: boolean } }) => {
+    mutationFn: async ({ id, patch }: { id: string; patch: { name?: string; file_access?: "none" | "read" | "write"; revoked?: boolean; allow_meta_model?: boolean } }) => {
       const { error } = await supabase.from("agents").update(patch).eq("id", id);
       if (error) throw error;
     },
@@ -180,7 +180,7 @@ function AgentCard({
 }: {
   agent: AgentRow;
   secrets: { id: string; name: string }[];
-  onUpdate: (patch: { name?: string; file_access?: "none" | "read" | "write"; revoked?: boolean }) => void;
+  onUpdate: (patch: { name?: string; file_access?: "none" | "read" | "write"; revoked?: boolean; allow_meta_model?: boolean }) => void;
   onGrant: (secretId: string, on: boolean) => void;
   remoteServers: RemoteServerRow[];
   onRemoteGrant: (serverId: string, allowed: string[] | null | false) => void;
@@ -265,6 +265,11 @@ function AgentCard({
             </ul>
           )}
         </div>
+
+        <label className="flex items-center justify-between gap-3 text-xs">
+          <span className="text-muted-foreground">May use Meta model</span>
+          <Switch checked={agent.allow_meta_model} onCheckedChange={(v) => onUpdate({ allow_meta_model: v })} aria-label={`Let ${agent.name} use the Meta model`} />
+        </label>
 
         <RemoteAccess agentId={agent.id} agentName={agent.name} servers={remoteServers} onChange={onRemoteGrant} onFiles={onRemoteFiles} onInstructions={onRemoteInstructions} />
       </div>

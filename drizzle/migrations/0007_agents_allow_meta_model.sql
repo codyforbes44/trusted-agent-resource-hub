@@ -1,0 +1,1 @@
+ALTER TABLE public.agents ADD COLUMN allow_meta_model boolean NOT NULL DEFAULT false;

@@ -27,7 +27,7 @@ export const secretsQuery = queryOptions({ queryKey: ["secrets"], queryFn: fetch
 async function fetchAgents() {
   const { data, error } = await supabase
     .from("agents")
-    .select("id, name, client_id, file_access, revoked, created_at, last_seen_at, secret_grants(secret_id)")
+    .select("id, name, client_id, file_access, revoked, allow_meta_model, created_at, last_seen_at, secret_grants(secret_id)")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;
