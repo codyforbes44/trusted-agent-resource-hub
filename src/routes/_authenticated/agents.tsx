@@ -9,6 +9,7 @@ import { PageHeader, EmptyState } from "@/components/hub/AppShell";
 import { ACCESS_LABEL } from "@/components/hub/AgentEditor";
 import { Timestamp } from "@/components/hub/Timestamp";
 import { Button } from "@/components/ui/button";
+import { AgentAvatar } from "@/components/hub/AgentAvatar";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/agents")({
@@ -57,9 +58,7 @@ function AgentsPage() {
                 params={{ agentId: a.id }}
                 className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary/40", a.revoked && "opacity-70")}
               >
-                <div className={cn("flex size-10 items-center justify-center rounded-md border", a.revoked ? "text-destructive" : "text-primary")}>
-                  <Bot className="size-4" />
-                </div>
+                <AgentAvatar agent={a} />
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 truncate font-medium">
                     {a.name}

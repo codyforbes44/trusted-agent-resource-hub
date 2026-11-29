@@ -1,7 +1,7 @@
 // Pure rules for the Meta model tool (dependency-free for tests).
 export const META_MODEL = "muse-wonder-1.0";
 export const DEFAULT_META_MODEL_DAILY_CAP = 50;
-export const META_MODEL_ACTIVITY_TOOLS = ["ask_meta_model", "dashboard: ask_meta_model"] as const;
+export const META_MODEL_ACTIVITY_TOOLS = ["ask_meta_model", "dashboard: ask_meta_model", "console: ask_meta_model"] as const;
 
 export function newAgentMetaModelDefaults() {
   return { allow_meta_model: false, meta_model_daily_cap: DEFAULT_META_MODEL_DAILY_CAP };

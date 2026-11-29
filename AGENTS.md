@@ -51,3 +51,4 @@ use the editor.
 - Agent dashboard lives at `/me` (agents are redirected there from `_authenticated`); reads go through agent-scoped RLS, secret reveal reuses `getSecretForAgent` in `agent-dashboard.functions.ts`, and every action is logged as `dashboard: <action>`. Why: agents never open the owner's hub, and both paths share one permission check. `/me/tools` (`agent-tools.functions.ts`) reuses `remoteToolRefusal`/`metaRefusal`.
 - Owner and agent pages share `HubShell` + `components/hub/blocks.tsx`; destructive actions confirm. Agent pages are routes under `routes/me/`. Why: one mobile-first layout.
 - `remote_servers` credential columns aren't granted to `authenticated`; server code loads them via `withCreds()` after a user-scoped read proves access. Why: no signed-in user reads credentials.
+- Owner console (`agent-console.functions.ts`) acts for one agent with that agent's grants/caps; logs `console: <action>`. Why: never more than the agent may do.

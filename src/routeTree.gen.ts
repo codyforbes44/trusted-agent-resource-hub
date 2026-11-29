@@ -32,6 +32,7 @@ import { Route as MeSecretsRouteImport } from './routes/me/secrets'
 import { Route as MeToolsRouteImport } from './routes/me/tools'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedAgentsAgentIdRouteImport } from './routes/_authenticated/agents_.$agentId'
+import { Route as AuthenticatedAgentsAgentIdConsoleRouteImport } from './routes/_authenticated/agents_.$agentId_.console'
 import { Route as ApiPublicInboxServerIdRouteImport } from './routes/api/public/inbox/$serverId'
 import { Route as ApiPublicRemoteOauthCallbackRouteImport } from './routes/api/public/remote-oauth/callback'
 
@@ -153,6 +154,12 @@ const AuthenticatedAgentsAgentIdRoute =
     path: '/agents/$agentId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAgentsAgentIdConsoleRoute =
+  AuthenticatedAgentsAgentIdConsoleRouteImport.update({
+    id: '/agents_/$agentId_/console',
+    path: '/agents/$agentId/console',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicInboxServerIdRoute = ApiPublicInboxServerIdRouteImport.update({
   id: '/api/public/inbox/$serverId',
   path: '/api/public/inbox/$serverId',
@@ -188,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/me/': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
+  '/agents/$agentId/console': typeof AuthenticatedAgentsAgentIdConsoleRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -213,6 +221,7 @@ export interface FileRoutesByTo {
   '/me': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
+  '/agents/$agentId/console': typeof AuthenticatedAgentsAgentIdConsoleRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -241,6 +250,7 @@ export interface FileRoutesById {
   '/me/': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/agents_/$agentId': typeof AuthenticatedAgentsAgentIdRoute
+  '/_authenticated/agents_/$agentId_/console': typeof AuthenticatedAgentsAgentIdConsoleRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -269,6 +279,7 @@ export interface FileRouteTypes {
     | '/me/'
     | '/.lovable/oauth/consent'
     | '/agents/$agentId'
+    | '/agents/$agentId/console'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
   fileRoutesByTo: FileRoutesByTo
@@ -294,6 +305,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/.lovable/oauth/consent'
     | '/agents/$agentId'
+    | '/agents/$agentId/console'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
   id:
@@ -321,6 +333,7 @@ export interface FileRouteTypes {
     | '/me/'
     | '/.lovable/oauth/consent'
     | '/_authenticated/agents_/$agentId'
+    | '/_authenticated/agents_/$agentId_/console'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
   fileRoutesById: FileRoutesById
@@ -500,6 +513,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAgentsAgentIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/agents_/$agentId_/console': {
+      id: '/_authenticated/agents_/$agentId_/console'
+      path: '/agents/$agentId/console'
+      fullPath: '/agents/$agentId/console'
+      preLoaderRoute: typeof AuthenticatedAgentsAgentIdConsoleRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/inbox/$serverId': {
       id: '/api/public/inbox/$serverId'
       path: '/api/public/inbox/$serverId'
@@ -528,6 +548,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSecretsRoute: typeof AuthenticatedSecretsRoute
   AuthenticatedZapierRoute: typeof AuthenticatedZapierRoute
   AuthenticatedAgentsAgentIdRoute: typeof AuthenticatedAgentsAgentIdRoute
+  AuthenticatedAgentsAgentIdConsoleRoute: typeof AuthenticatedAgentsAgentIdConsoleRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -541,6 +562,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSecretsRoute: AuthenticatedSecretsRoute,
   AuthenticatedZapierRoute: AuthenticatedZapierRoute,
   AuthenticatedAgentsAgentIdRoute: AuthenticatedAgentsAgentIdRoute,
+  AuthenticatedAgentsAgentIdConsoleRoute:
+    AuthenticatedAgentsAgentIdConsoleRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

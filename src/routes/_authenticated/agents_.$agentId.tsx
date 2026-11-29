@@ -1,7 +1,9 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MessagesSquare } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AgentAvatar } from "@/components/hub/AgentAvatar";
 import { agentsQuery, remoteServersQuery, secretsQuery } from "@/lib/hub-queries";
 import { pageHead } from "@/lib/head";
 import { AgentCard, useAgentActions } from "@/components/hub/AgentEditor";
@@ -46,6 +48,14 @@ function AgentDetail() {
         <ArrowLeft className="size-4" /> All agents
       </Link>
       <div className="mx-auto max-w-2xl">
+        <Link to="/agents/$agentId/console" params={{ agentId: agent.id }} className="mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border bg-card p-4 transition-colors hover:bg-secondary/40">
+          <AgentAvatar agent={agent} size="lg" />
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{agent.name}</p>
+            <p className="text-xs text-muted-foreground">Talk to this agent and run its granted tools</p>
+          </div>
+          <Button asChild size="sm" className="min-h-10"><span><MessagesSquare /> Console</span></Button>
+        </Link>
         <AgentCard
           agent={agent}
           secrets={secrets.map((s) => ({ id: s.id, name: s.name }))}
