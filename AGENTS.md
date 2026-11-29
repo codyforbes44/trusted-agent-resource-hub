@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Single-owner app: the first signed-up user is recorded in `public.app_owner` by a trigger; every RLS policy requires `owner_id = auth.uid()` AND `is_owner()`. Why: one person owns all agent resources.
+- Secret values are AES-GCM encrypted in server code (`src/lib/crypto.server.ts`) with the `VAULT_ENCRYPTION_KEY` secret; only `ciphertext` is stored. Never select `ciphertext` into the browser. Why: the database never holds plaintext.
+- MCP server lives in `src/lib/mcp/` (one tool per file). Agents are identified by OAuth `client_id` (auto-registered in `agents` on first call); every handler goes through `resolveAgent()` for revocation checks and writes `activity_log`. Why: per-agent permissions on top of the owner's RLS.
+- Agent permissions (file_access, secret_grants, agent_visible) are enforced in MCP handlers, since the token acts as the owner under RLS. Why: RLS cannot distinguish agents.
+- Sign-in is email/password at `/login`, which must honour the `next` param (OAuth consent return). Protected pages live under `src/routes/_authenticated/`.
+- WebMCP browser tools are read/filter only and wrapped with `runWebMCPTool`.

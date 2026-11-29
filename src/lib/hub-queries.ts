@@ -1,0 +1,57 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+async function fetchFiles() {
+  const { data, error } = await supabase
+    .from("files")
+    .select("id, name, folder, storage_path, size_bytes, mime_type, agent_visible, created_at, updated_at")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+export type FileRow = Awaited<ReturnType<typeof fetchFiles>>[number];
+
+export const filesQuery = queryOptions({ queryKey: ["files"], queryFn: fetchFiles });
+
+async function fetchSecrets() {
+  const { data, error } = await supabase
+    .from("secrets")
+    .select("id, name, description, created_at, updated_at, secret_grants(agent_id)")
+    .order("name");
+  if (error) throw error;
+  return data;
+}
+export type SecretRow = Awaited<ReturnType<typeof fetchSecrets>>[number];
+export const secretsQuery = queryOptions({ queryKey: ["secrets"], queryFn: fetchSecrets });
+
+async function fetchAgents() {
+  const { data, error } = await supabase
+    .from("agents")
+    .select("id, name, client_id, file_access, revoked, created_at, last_seen_at, secret_grants(secret_id)")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+export type AgentRow = Awaited<ReturnType<typeof fetchAgents>>[number];
+export const agentsQuery = queryOptions({ queryKey: ["agents"], queryFn: fetchAgents });
+
+export const activityQuery = (limit = 200) =>
+  queryOptions({
+    queryKey: ["activity", limit],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("activity_log")
+        .select("id, agent_id, agent_name, tool, resource, ok, detail, created_at")
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data;
+    },
+    refetchInterval: 10_000,
+  });
+
+export function formatBytes(n: number) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}

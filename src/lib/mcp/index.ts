@@ -1,0 +1,26 @@
+import { auth, defineMcp } from "@lovable.dev/mcp-js";
+import whoami from "./tools/whoami";
+import listFiles from "./tools/list-files";
+import readFile from "./tools/read-file";
+import uploadFile from "./tools/upload-file";
+import deleteFile from "./tools/delete-file";
+import listSecrets from "./tools/list-secrets";
+import getSecret from "./tools/get-secret";
+import listActivity from "./tools/list-activity";
+
+// Vite inlines the stable ref; the published SUPABASE_URL may be a proxy.
+const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"] ?? "project-ref-unset";
+
+export default defineMcp({
+  name: "agent-resource-hub",
+  title: "Agent Resource Hub",
+  version: "0.1.0",
+  instructions:
+    "Agent Resource Hub gives you the owner's files and secrets under per-agent permissions. Start with `whoami` to see your permissions, `list_files`/`read_file` for files, and `list_secrets`/`get_secret` for secrets you were granted. Every call is logged.",
+  auth: auth.oauth.issuer({
+    issuer: `https://${projectRef}.supabase.co/auth/v1`,
+    acceptedAudiences: "authenticated",
+    requireOAuthClientClaim: true,
+  }),
+  tools: [whoami, listFiles, readFile, uploadFile, deleteFile, listSecrets, getSecret, listActivity],
+});
