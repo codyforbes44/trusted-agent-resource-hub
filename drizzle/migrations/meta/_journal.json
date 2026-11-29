@@ -78,6 +78,13 @@
       "when": 1795988439854,
       "tag": "0010_my_auth_failures",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795989746299,
+      "tag": "0011_remote_servers_hide_credentials",
+      "breakpoints": true
     }
   ]
 }

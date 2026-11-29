@@ -30,7 +30,7 @@ export const runMyRemoteTool = createServerFn({ method: "POST" })
     const resource = `${data.server}/${data.tool}`;
     const { data: server } = await sb
       .from("remote_servers")
-      .select("id, name, url, auth_type, header_name, ciphertext, oauth_meta, oauth_ciphertext, enabled, cached_tools")
+      .select("id, name, url, auth_type, header_name, enabled, cached_tools")
       .eq("name", data.server)
       .maybeSingle();
     const { data: grant } = server
@@ -44,7 +44,8 @@ export const runMyRemoteTool = createServerFn({ method: "POST" })
     const started = Date.now();
     try {
       const { RemoteSession } = await import("./remote-mcp.server");
-      const session = await RemoteSession.open(server);
+      const { withCreds } = await import("./remote-creds.server");
+      const session = await RemoteSession.open(await withCreds(server));
       const r = await session.callTool(data.tool, data.args);
       await logCall(sb, agent, "call_remote_tool", resource, !r.isError, `${Date.now() - started} ms${r.isError ? " · remote error" : ""}`);
       return { ok: !r.isError, text: r.text || "(empty result)" };

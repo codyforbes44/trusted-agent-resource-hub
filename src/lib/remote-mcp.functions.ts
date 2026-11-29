@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { encryptSecret } from "./crypto.server";
 import { RemoteSession, validateRemoteUrl } from "./remote-mcp.server";
+import { withCreds } from "./remote-creds.server";
 
 const authSchema = z.object({
   auth_type: z.enum(["none", "bearer", "header", "oauth"]),
@@ -37,9 +38,12 @@ export const testRemoteServer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: s, error } = await context.supabase
-      .from("remote_servers").select("id, url, auth_type, header_name, ciphertext, oauth_meta, oauth_ciphertext").eq("id", data.id).single();
-    if (error || !s) throw new Error("Server not found.");
+    const { data: isOwner } = await context.supabase.rpc("is_owner");
+    if (!isOwner) throw new Error("Only the hub owner can do this.");
+    const { data: row, error } = await context.supabase
+      .from("remote_servers").select("id, url, auth_type, header_name").eq("id", data.id).single();
+    if (error || !row) throw new Error("Server not found.");
+    const s = await withCreds(row);
     const now = new Date().toISOString();
     try {
       const session = await RemoteSession.open(s);

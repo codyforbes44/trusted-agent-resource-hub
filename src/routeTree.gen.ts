@@ -13,7 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
-import { Route as MeRouteImport } from './routes/me'
+import { Route as MeRouteRouteImport } from './routes/me/route'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated/activity'
 import { Route as AuthenticatedAgentsRouteImport } from './routes/_authenticated/agents'
@@ -24,7 +24,12 @@ import { Route as AuthenticatedFilesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedRemoteServersRouteImport } from './routes/_authenticated/remote-servers'
 import { Route as AuthenticatedSecretsRouteImport } from './routes/_authenticated/secrets'
 import { Route as AuthenticatedZapierRouteImport } from './routes/_authenticated/zapier'
-import { Route as MeToolsRouteImport } from './routes/me_.tools'
+import { Route as MeIndexRouteImport } from './routes/me/index'
+import { Route as MeActivityRouteImport } from './routes/me/activity'
+import { Route as MeConnectRouteImport } from './routes/me/connect'
+import { Route as MeFilesRouteImport } from './routes/me/files'
+import { Route as MeSecretsRouteImport } from './routes/me/secrets'
+import { Route as MeToolsRouteImport } from './routes/me/tools'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as ApiPublicInboxServerIdRouteImport } from './routes/api/public/inbox/$serverId'
 import { Route as ApiPublicRemoteOauthCallbackRouteImport } from './routes/api/public/remote-oauth/callback'
@@ -48,7 +53,7 @@ const McpRoute = McpRouteImport.update({
   path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MeRoute = MeRouteImport.update({
+const MeRouteRoute = MeRouteRouteImport.update({
   id: '/me',
   path: '/me',
   getParentRoute: () => rootRouteImport,
@@ -106,10 +111,35 @@ const AuthenticatedZapierRoute = AuthenticatedZapierRouteImport.update({
   path: '/zapier',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const MeIndexRoute = MeIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeActivityRoute = MeActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeConnectRoute = MeConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeFilesRoute = MeFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
+  getParentRoute: () => MeRouteRoute,
+} as any)
+const MeSecretsRoute = MeSecretsRouteImport.update({
+  id: '/secrets',
+  path: '/secrets',
+  getParentRoute: () => MeRouteRoute,
+} as any)
 const MeToolsRoute = MeToolsRouteImport.update({
-  id: '/me_/tools',
-  path: '/me/tools',
-  getParentRoute: () => rootRouteImport,
+  id: '/tools',
+  path: '/tools',
+  getParentRoute: () => MeRouteRoute,
 } as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
@@ -130,9 +160,9 @@ const ApiPublicRemoteOauthCallbackRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/me': typeof MeRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/me': typeof MeRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/activity': typeof AuthenticatedActivityRoute
   '/agents': typeof AuthenticatedAgentsRoute
@@ -143,7 +173,12 @@ export interface FileRoutesByFullPath {
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/zapier': typeof AuthenticatedZapierRoute
+  '/me/activity': typeof MeActivityRoute
+  '/me/connect': typeof MeConnectRoute
+  '/me/files': typeof MeFilesRoute
+  '/me/secrets': typeof MeSecretsRoute
   '/me/tools': typeof MeToolsRoute
+  '/me/': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -152,7 +187,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/me': typeof MeRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/activity': typeof AuthenticatedActivityRoute
   '/agents': typeof AuthenticatedAgentsRoute
@@ -163,7 +197,12 @@ export interface FileRoutesByTo {
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/zapier': typeof AuthenticatedZapierRoute
+  '/me/activity': typeof MeActivityRoute
+  '/me/connect': typeof MeConnectRoute
+  '/me/files': typeof MeFilesRoute
+  '/me/secrets': typeof MeSecretsRoute
   '/me/tools': typeof MeToolsRoute
+  '/me': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -172,9 +211,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/me': typeof MeRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/me': typeof MeRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/activity': typeof AuthenticatedActivityRoute
   '/_authenticated/agents': typeof AuthenticatedAgentsRoute
@@ -185,7 +224,12 @@ export interface FileRoutesById {
   '/_authenticated/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/_authenticated/secrets': typeof AuthenticatedSecretsRoute
   '/_authenticated/zapier': typeof AuthenticatedZapierRoute
-  '/me_/tools': typeof MeToolsRoute
+  '/me/activity': typeof MeActivityRoute
+  '/me/connect': typeof MeConnectRoute
+  '/me/files': typeof MeFilesRoute
+  '/me/secrets': typeof MeSecretsRoute
+  '/me/tools': typeof MeToolsRoute
+  '/me/': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -194,9 +238,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/me'
     | '/login'
     | '/mcp'
-    | '/me'
     | '/.well-known/oauth-protected-resource'
     | '/activity'
     | '/agents'
@@ -207,7 +251,12 @@ export interface FileRouteTypes {
     | '/remote-servers'
     | '/secrets'
     | '/zapier'
+    | '/me/activity'
+    | '/me/connect'
+    | '/me/files'
+    | '/me/secrets'
     | '/me/tools'
+    | '/me/'
     | '/.lovable/oauth/consent'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -216,7 +265,6 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/mcp'
-    | '/me'
     | '/.well-known/oauth-protected-resource'
     | '/activity'
     | '/agents'
@@ -227,7 +275,12 @@ export interface FileRouteTypes {
     | '/remote-servers'
     | '/secrets'
     | '/zapier'
+    | '/me/activity'
+    | '/me/connect'
+    | '/me/files'
+    | '/me/secrets'
     | '/me/tools'
+    | '/me'
     | '/.lovable/oauth/consent'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -235,9 +288,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/me'
     | '/login'
     | '/mcp'
-    | '/me'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/activity'
     | '/_authenticated/agents'
@@ -248,7 +301,12 @@ export interface FileRouteTypes {
     | '/_authenticated/remote-servers'
     | '/_authenticated/secrets'
     | '/_authenticated/zapier'
-    | '/me_/tools'
+    | '/me/activity'
+    | '/me/connect'
+    | '/me/files'
+    | '/me/secrets'
+    | '/me/tools'
+    | '/me/'
     | '/.lovable/oauth/consent'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -257,11 +315,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  MeRouteRoute: typeof MeRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
-  MeRoute: typeof MeRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
-  MeToolsRoute: typeof MeToolsRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicInboxServerIdRoute: typeof ApiPublicInboxServerIdRoute
   ApiPublicRemoteOauthCallbackRoute: typeof ApiPublicRemoteOauthCallbackRoute
@@ -301,7 +358,7 @@ declare module '@tanstack/react-router' {
       id: '/me'
       path: '/me'
       fullPath: '/me'
-      preLoaderRoute: typeof MeRouteImport
+      preLoaderRoute: typeof MeRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -374,12 +431,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedZapierRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/me_/tools': {
-      id: '/me_/tools'
-      path: '/me/tools'
+    '/me/': {
+      id: '/me/'
+      path: '/'
+      fullPath: '/me/'
+      preLoaderRoute: typeof MeIndexRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/activity': {
+      id: '/me/activity'
+      path: '/activity'
+      fullPath: '/me/activity'
+      preLoaderRoute: typeof MeActivityRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/connect': {
+      id: '/me/connect'
+      path: '/connect'
+      fullPath: '/me/connect'
+      preLoaderRoute: typeof MeConnectRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/files': {
+      id: '/me/files'
+      path: '/files'
+      fullPath: '/me/files'
+      preLoaderRoute: typeof MeFilesRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/secrets': {
+      id: '/me/secrets'
+      path: '/secrets'
+      fullPath: '/me/secrets'
+      preLoaderRoute: typeof MeSecretsRouteImport
+      parentRoute: typeof MeRouteRoute
+    }
+    '/me/tools': {
+      id: '/me/tools'
+      path: '/tools'
       fullPath: '/me/tools'
       preLoaderRoute: typeof MeToolsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof MeRouteRoute
     }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
@@ -432,15 +524,35 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface MeRouteRouteChildren {
+  MeActivityRoute: typeof MeActivityRoute
+  MeConnectRoute: typeof MeConnectRoute
+  MeFilesRoute: typeof MeFilesRoute
+  MeSecretsRoute: typeof MeSecretsRoute
+  MeToolsRoute: typeof MeToolsRoute
+  MeIndexRoute: typeof MeIndexRoute
+}
+
+const MeRouteRouteChildren: MeRouteRouteChildren = {
+  MeActivityRoute: MeActivityRoute,
+  MeConnectRoute: MeConnectRoute,
+  MeFilesRoute: MeFilesRoute,
+  MeSecretsRoute: MeSecretsRoute,
+  MeToolsRoute: MeToolsRoute,
+  MeIndexRoute: MeIndexRoute,
+}
+
+const MeRouteRouteWithChildren =
+  MeRouteRoute._addFileChildren(MeRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  MeRouteRoute: MeRouteRouteWithChildren,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
-  MeRoute: MeRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
-  MeToolsRoute: MeToolsRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicInboxServerIdRoute: ApiPublicInboxServerIdRoute,
   ApiPublicRemoteOauthCallbackRoute: ApiPublicRemoteOauthCallbackRoute,

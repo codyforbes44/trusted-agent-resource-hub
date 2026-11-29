@@ -5,7 +5,7 @@ import { log, type AgentSession } from "./agent";
 export async function loadGrantedServer(s: AgentSession, serverName: string, tool: string) {
   const { data: server } = await s.supabase
     .from("remote_servers")
-    .select("id, name, url, auth_type, header_name, ciphertext, oauth_meta, oauth_ciphertext, enabled, cached_tools")
+    .select("id, name, url, auth_type, header_name, enabled, cached_tools")
     .eq("name", serverName)
     .maybeSingle();
   const { data: grant } = server
@@ -20,5 +20,6 @@ export async function loadGrantedServer(s: AgentSession, serverName: string, too
     throw new ToolError(`Remote server "${serverName}" is turned off by the owner.`);
   }
   const allowed = grant.allowed_tools;
-  return { server, allowFiles: grant.allow_files, isToolAllowed: (name: string) => allowed === null || allowed.includes(name) };
+  const { withCreds } = await import("../remote-creds.server");
+  return { server: await withCreds(server), allowFiles: grant.allow_files, isToolAllowed: (name: string) => allowed === null || allowed.includes(name) };
 }
