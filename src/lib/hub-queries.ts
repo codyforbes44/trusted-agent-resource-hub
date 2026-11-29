@@ -96,3 +96,23 @@ async function fetchConversations() {
 }
 export type ConversationRow = Awaited<ReturnType<typeof fetchConversations>>[number];
 export const conversationsQuery = queryOptions({ queryKey: ["conversations"], queryFn: fetchConversations, refetchInterval: 15_000 });
+
+/** Latest saved answer from the companion itself, per way it was saved. */
+export const savedAnswersQuery = (serverId: string, speaker: string) =>
+  queryOptions({
+    queryKey: ["saved-answers", serverId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("conversation_entries")
+        .select("id, source, text, spoken_at")
+        .eq("server_id", serverId)
+        .ilike("speaker", speaker)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      const latest: Record<string, { text: string; spoken_at: string } | undefined> = {};
+      for (const r of data) latest[r.source] ??= { text: r.text, spoken_at: r.spoken_at };
+      return latest;
+    },
+    refetchInterval: 30_000,
+  });

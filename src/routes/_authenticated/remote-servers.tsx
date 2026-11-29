@@ -8,7 +8,7 @@ import { formatDistanceToNow } from "date-fns";
 import { BookUser, CircleAlert, CircleCheck, Copy, Inbox, KeyRound, LogIn, Network, Pencil, Plus, RefreshCw, Trash2, Unplug } from "lucide-react";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { instructionsQuery, remoteServersQuery, type RemoteServerRow } from "@/lib/hub-queries";
+import { instructionsQuery, remoteServersQuery, savedAnswersQuery, type RemoteServerRow } from "@/lib/hub-queries";
 import { useQuery } from "@tanstack/react-query";
 import { disconnectRemoteOAuth, setRemoteInbox, startRemoteOAuth } from "@/lib/remote-oauth.functions";
 import { saveRemoteServer, testRemoteServer } from "@/lib/remote-mcp.functions";
@@ -139,6 +139,7 @@ function RemoteServersPage() {
                 </div>
               </div>
               <InboxPanel server={s} onChanged={refresh} />
+              {(s.inbox_enabled || s.tools.some((t) => t.name === "ask")) && <CapabilitiesPanel server={s} />}
               <footer className="flex flex-wrap gap-2 border-t p-3">
                 <Button size="sm" variant="outline" disabled={testMut.isPending && testMut.variables === s.id} onClick={() => testMut.mutate(s.id)}>
                   <RefreshCw className={cn(testMut.isPending && testMut.variables === s.id && "animate-spin")} /> Test & refresh tools
@@ -371,5 +372,44 @@ function KnowledgeButton({ id, name }: { id: string; name: string }) {
     <Button size="sm" variant="outline" disabled={mut.isPending} onClick={() => mut.mutate()}>
       <BookUser className={cn(mut.isPending && "animate-pulse")} /> {mut.isPending ? `Asking ${name}…` : `Save what ${name} knows`}
     </Button>
+  );
+}
+
+const SAVED_WAYS = [
+  { source: "inbox", title: "Messages sent to the inbox", where: "Saved word for word in Conversations, the inbox list, and as its own file in the inbox folder in Files." },
+  { source: "pull", title: "Answers to “Pull”", where: "Saved word for word in Conversations, split into lines by speaker." },
+  { source: "relay", title: "Answers to an agent's “ask”", where: "Saved word for word in Conversations, next to what the agent said." },
+] as const;
+
+function CapabilitiesPanel({ server }: { server: RemoteServerRow }) {
+  const { data } = useQuery(savedAnswersQuery(server.id, server.name));
+  return (
+    <div className="space-y-3 border-t p-4 text-sm">
+      <p className="text-muted-foreground">Capabilities · which {server.name} answers are saved</p>
+      <ul className="space-y-3">
+        {SAVED_WAYS.map((w) => {
+          const last = data?.[w.source];
+          return (
+            <li key={w.source} className="rounded-md border p-3">
+              <p className="font-medium">{w.title}</p>
+              <p className="text-xs text-muted-foreground">{w.where}</p>
+              {last ? (
+                <blockquote className="mt-2 border-l-2 border-primary pl-3 text-xs">
+                  <p className="line-clamp-4 whitespace-pre-wrap break-words">“{last.text}”</p>
+                  <footer className="mt-1 text-muted-foreground">{server.name}, {formatDistanceToNow(new Date(last.spoken_at), { addSuffix: true })}</footer>
+                </blockquote>
+              ) : (
+                <p className="mt-2 text-xs text-muted-foreground">Nothing saved this way yet.</p>
+              )}
+            </li>
+          );
+        })}
+        <li className="rounded-md border p-3">
+          <p className="font-medium">“Save what {server.name} knows” summaries</p>
+          <p className="text-xs text-muted-foreground">Saved word for word as a dated file in the {server.name} folder in Files.</p>
+        </li>
+      </ul>
+      <p className="text-xs text-muted-foreground">Not saved: audio, and anything {server.name} says only during a call without sending it to the hub.</p>
+    </div>
   );
 }
