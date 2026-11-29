@@ -20,6 +20,14 @@ const TOOLS = [
   ["list_secrets", "Names of secrets granted to the agent"],
   ["get_secret", "A granted secret's value"],
   ["list_activity", "The agent's own recent calls"],
+  ["list_remote_servers", "Remote servers granted to the agent"],
+  ["list_remote_tools", "Tools it may call on a granted server"],
+  ["call_remote_tool", "Run a granted remote tool through the hub"],
+  ["summarize_result", "Turn a result into a searchable summary file"],
+  ["list_instructions", "Instructions sent to the hub's inbox (needs permission)"],
+  ["mark_instructions_read", "Mark inbox instructions as handled"],
+  ["pull_conversation", "Save a companion's recent conversation"],
+  ["ask_meta_model", "Ask the Meta model (needs permission)"],
 ] as const;
 
 function CopyBlock({ text }: { text: string }) {
@@ -84,7 +92,7 @@ function ConnectPage() {
         <h2 className="mb-3 text-sm font-semibold">Tools agents get</h2>
         <ul className="divide-y rounded-lg border bg-card">
           {TOOLS.map(([name, desc]) => (
-            <li key={name} className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-[160px_minmax(0,1fr)]">
+            <li key={name} className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-[200px_minmax(0,1fr)]">
               <code className="font-mono text-xs text-primary">{name}</code>
               <span className="text-sm text-muted-foreground">{desc}</span>
             </li>
