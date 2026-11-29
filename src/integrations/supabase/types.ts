@@ -243,6 +243,33 @@ export type Database = {
         }
         Relationships: []
       }
+      mcp_auth_failures: {
+        Row: {
+          account: string | null
+          client_id: string | null
+          created_at: string
+          detail: string | null
+          id: string
+          reason: string
+        }
+        Insert: {
+          account?: string | null
+          client_id?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: string
+          reason: string
+        }
+        Update: {
+          account?: string | null
+          client_id?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: string
+          reason?: string
+        }
+        Relationships: []
+      }
       remote_instructions: {
         Row: {
           created_at: string
@@ -432,6 +459,7 @@ export type Database = {
     }
     Functions: {
       agent_owner_id: { Args: never; Returns: string }
+      custom_access_token_hook: { Args: { event: Json }; Returns: Json }
       is_owner: { Args: never; Returns: boolean }
       my_agent_id: { Args: never; Returns: string }
       my_agent_server_ids: {

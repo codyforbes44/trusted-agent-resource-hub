@@ -64,6 +64,13 @@
       "when": 1795984568862,
       "tag": "0008_agent_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795986144659,
+      "tag": "0009_agent_token_hook_and_auth_failures",
+      "breakpoints": true
     }
   ]
 }

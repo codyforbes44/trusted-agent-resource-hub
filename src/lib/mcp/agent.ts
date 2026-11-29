@@ -47,7 +47,12 @@ async function resolveAgentAccount(supabase: ReturnType<typeof supabaseForUser>,
     .select("id, name, client_id, file_access, revoked, created_at, owner_id")
     .eq("user_id", userId)
     .maybeSingle();
-  if (!agent) throw new ToolError("This account is not linked to an agent on this hub. Ask the owner to add it on the Agents page.");
+  if (!agent) {
+    const { recordAuthFailure } = await import("../mcp-auth-log.server");
+    const { data: u } = await supabase.auth.getUser();
+    await recordAuthFailure({ reason: "unknown_agent", clientId: null, account: u.user?.email ?? userId });
+    throw new ToolError("This account is not linked to an agent on this hub. Ask the owner to add it on the Agents page.");
+  }
   if (agent.revoked) throw new ToolError("This agent's access has been revoked by the owner.");
   await supabase.rpc("touch_my_agent");
   return { supabase, ownerId: agent.owner_id, agent };

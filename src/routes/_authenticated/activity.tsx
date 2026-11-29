@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
 import { Activity, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { activityQuery } from "@/lib/hub-queries";
+import { activityQuery, authFailuresQuery } from "@/lib/hub-queries";
 import { mergeSearch } from "@/lib/search";
 import { pageHead } from "@/lib/head";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
@@ -23,15 +23,18 @@ export const Route = createFileRoute("/_authenticated/activity")({
     return out;
   },
   head: () => pageHead("Activity", "Audit log of every tool call your agents made."),
-  loader: ({ context }) => context.queryClient.ensureQueryData(activityQuery(500)),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(activityQuery(500)), context.queryClient.ensureQueryData(authFailuresQuery)]),
   component: ActivityPage,
 });
 
 const ALL = "__all";
+const AUTH = "__auth";
 
 function ActivityPage() {
   const { data } = useSuspenseQuery(activityQuery(500));
+  const { data: failures } = useSuspenseQuery(authFailuresQuery);
   const { agent, tool } = Route.useSearch();
+  const showAuth = tool === AUTH;
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const [confirm, setConfirm] = useState(false);
@@ -43,9 +46,12 @@ function ActivityPage() {
     mutationFn: async () => {
       const { error } = await supabase.from("activity_log").delete().gte("created_at", "1970-01-01");
       if (error) throw error;
+      const { error: e2 } = await supabase.from("mcp_auth_failures").delete().gte("created_at", "1970-01-01");
+      if (e2) throw e2;
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["activity"] });
+      await qc.invalidateQueries({ queryKey: ["auth-failures"] });
       toast.success("Activity cleared");
     },
   });
@@ -69,7 +75,7 @@ function ActivityPage() {
         eyebrow="Audit"
         title="Activity"
         description="Every tool call by every agent, including denied attempts. Refreshes every 10 seconds."
-        actions={data.length > 0 && <Button size="sm" variant="outline" onClick={() => setConfirm(true)}><Trash2 /> Clear log</Button>}
+        actions={(data.length > 0 || failures.length > 0) && <Button size="sm" variant="outline" onClick={() => setConfirm(true)}><Trash2 /> Clear log</Button>}
       />
       <div className="mb-4 grid grid-cols-2 gap-2 sm:flex">
         <Select value={agent ?? ALL} onValueChange={(v) => navigate({ to: ".", search: (p) => mergeSearch(p, { agent: v === ALL ? undefined : v }) })}>
@@ -83,11 +89,28 @@ function ActivityPage() {
           <SelectTrigger className="sm:w-48" aria-label="Filter by tool"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All tools</SelectItem>
+            <SelectItem value={AUTH}>Auth failures ({failures.length})</SelectItem>
             {tools.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
-      {data.length === 0 ? (
+      {showAuth ? (
+        failures.length === 0 ? (
+          <p className="py-10 text-center text-sm text-muted-foreground">No failed agent sign-ins.</p>
+        ) : (
+          <ActivityList
+            rows={failures.map((f) => ({
+              id: f.id,
+              agent_name: f.client_id ?? f.account ?? "Unidentified caller",
+              tool: f.reason,
+              resource: f.client_id && f.account ? f.account : null,
+              ok: false,
+              detail: f.detail ?? "MCP sign-in rejected",
+              created_at: f.created_at,
+            }))}
+          />
+        )
+      ) : data.length === 0 ? (
         <EmptyState icon={Activity} title="Nothing logged yet" body="Tool calls from connected agents will appear here in real time." />
       ) : visible.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">No entries match these filters.</p>

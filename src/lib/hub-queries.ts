@@ -50,6 +50,20 @@ export const activityQuery = (limit = 200) =>
     refetchInterval: 10_000,
   });
 
+export const authFailuresQuery = queryOptions({
+  queryKey: ["auth-failures"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("mcp_auth_failures")
+      .select("id, created_at, reason, client_id, account, detail")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw error;
+    return data;
+  },
+  refetchInterval: 10_000,
+});
+
 export function formatBytes(n: number) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;

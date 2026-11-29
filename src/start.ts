@@ -18,6 +18,22 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+// Logs rejected /mcp sign-ins (reason only, never token values) for the owner's Activity page.
+const mcpAuthLogMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const result = await next();
+  try {
+    const path = new URL(request.url).pathname;
+    if ((path === "/mcp" || path.startsWith("/mcp/")) && result.response?.status === 401) {
+      const { classifyAuthFailure } = await import("./lib/mcp-auth-rules");
+      const { recordAuthFailure } = await import("./lib/mcp-auth-log.server");
+      await recordAuthFailure(classifyAuthFailure(request.headers.get("authorization")));
+    }
+  } catch {
+    // Logging must never change the response.
+  }
+  return result;
+});
+
 // Start installs this automatically when src/start.ts is absent; defining the
 // file opts out, so re-add it explicitly to keep server functions protected
 // from cross-site requests.
@@ -33,5 +49,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, mcpAuthLogMiddleware],
 }));
