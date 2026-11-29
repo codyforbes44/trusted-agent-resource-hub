@@ -359,6 +359,51 @@
           "additionalProperties": false
         },
         "outputSchema": null
+      },
+      {
+        "name": "summarize_result",
+        "title": "Summarize result into a file",
+        "description": "Give the hub a remote tool result; an AI model extracts the key points and keywords and saves them as a searchable Markdown summary file. Requires read-and-write file access.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Where the result came from, e.g. server/tool."
+            },
+            "result": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500000,
+              "description": "The raw result text to summarize."
+            },
+            "focus": {
+              "description": "Optional: what to focus on.",
+              "type": "string",
+              "maxLength": 500
+            },
+            "folder": {
+              "description": "Folder for the summary; defaults to Summaries.",
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "source",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
       }
     ]
   }

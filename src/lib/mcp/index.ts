@@ -10,6 +10,7 @@ import listActivity from "./tools/list-activity";
 import listRemoteServers from "./tools/list-remote-servers";
 import listRemoteTools from "./tools/list-remote-tools";
 import callRemoteTool from "./tools/call-remote-tool";
+import summarizeResult from "./tools/summarize-result";
 
 // Vite inlines the stable ref; the published SUPABASE_URL may be a proxy.
 const projectRef = import.meta.env["VITE_SUPABASE_PROJECT_ID"] ?? "project-ref-unset";
@@ -19,11 +20,11 @@ export default defineMcp({
   title: "Agent Resource Hub",
   version: "0.1.0",
   instructions:
-    "Agent Resource Hub gives you the owner's files and secrets under per-agent permissions. Start with `whoami` to see your permissions, `list_files`/`read_file` for files, and `list_secrets`/`get_secret` for secrets you were granted. Use `list_remote_servers`, `list_remote_tools` and `call_remote_tool` to use remote MCP servers the owner relays to you. Every call is logged.",
+    "Agent Resource Hub gives you the owner's files and secrets under per-agent permissions. Start with `whoami` to see your permissions, `list_files`/`read_file` for files, and `list_secrets`/`get_secret` for secrets you were granted. Use `list_remote_servers`, `list_remote_tools` and `call_remote_tool` to use remote MCP servers the owner relays to you, and `summarize_result` to turn a result into a searchable summary file. Every call is logged.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated",
     requireOAuthClientClaim: true,
   }),
-  tools: [whoami, listFiles, readFile, uploadFile, deleteFile, listSecrets, getSecret, listActivity, listRemoteServers, listRemoteTools, callRemoteTool],
+  tools: [whoami, listFiles, readFile, uploadFile, deleteFile, listSecrets, getSecret, listActivity, listRemoteServers, listRemoteTools, callRemoteTool, summarizeResult],
 });
