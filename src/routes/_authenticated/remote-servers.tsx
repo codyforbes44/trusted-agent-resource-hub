@@ -5,13 +5,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
 import { formatDistanceToNow } from "date-fns";
-import { CircleAlert, CircleCheck, Copy, Inbox, KeyRound, LogIn, Network, Pencil, Plus, RefreshCw, Trash2, Unplug } from "lucide-react";
+import { BookUser, CircleAlert, CircleCheck, Copy, Inbox, KeyRound, LogIn, Network, Pencil, Plus, RefreshCw, Trash2, Unplug } from "lucide-react";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { instructionsQuery, remoteServersQuery, type RemoteServerRow } from "@/lib/hub-queries";
 import { useQuery } from "@tanstack/react-query";
 import { disconnectRemoteOAuth, setRemoteInbox, startRemoteOAuth } from "@/lib/remote-oauth.functions";
 import { saveRemoteServer, testRemoteServer } from "@/lib/remote-mcp.functions";
+import { askKnowledgeSummary } from "@/lib/conversations.functions";
 import { pageHead } from "@/lib/head";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { PageHeader, EmptyState } from "@/components/hub/AppShell";
@@ -142,6 +143,7 @@ function RemoteServersPage() {
                 <Button size="sm" variant="outline" disabled={testMut.isPending && testMut.variables === s.id} onClick={() => testMut.mutate(s.id)}>
                   <RefreshCw className={cn(testMut.isPending && testMut.variables === s.id && "animate-spin")} /> Test & refresh tools
                 </Button>
+                {s.tools.some((t) => t.name === "ask") && <KnowledgeButton id={s.id} name={s.name} />}
                 <Button size="sm" variant="ghost" onClick={() => setEditing(s)}><Pencil /> Edit</Button>
                 <Button size="sm" variant="ghost" onClick={() => setDeleting(s)}><Trash2 /> Remove</Button>
               </footer>
@@ -350,5 +352,24 @@ function InboxPanel({ server, onChanged }: { server: RemoteServerRow; onChanged:
         ) : <p className="text-muted-foreground">No messages yet.</p>
       )}
     </section>
+  );
+}
+
+function KnowledgeButton({ id, name }: { id: string; name: string }) {
+  const ask = useServerFn(askKnowledgeSummary);
+  const qc = useQueryClient();
+  const mut = useMutation({
+    mutationFn: () => ask({ data: { serverId: id } }),
+    onSuccess: async (r) => {
+      if (!r.ok) { toast.error(`Couldn't get the summary: ${r.error}`); return; }
+      await qc.invalidateQueries({ queryKey: ["files"] });
+      toast.success(`Saved ${r.name} to Files`);
+    },
+    onError: () => toast.error("Couldn't get the summary."),
+  });
+  return (
+    <Button size="sm" variant="outline" disabled={mut.isPending} onClick={() => mut.mutate()}>
+      <BookUser className={cn(mut.isPending && "animate-pulse")} /> {mut.isPending ? `Asking ${name}…` : `Save what ${name} knows`}
+    </Button>
   );
 }

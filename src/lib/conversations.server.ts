@@ -36,3 +36,23 @@ export async function pullConversation(db: Client, ownerId: string, server: Conn
   if (r.isError || !r.text.trim()) throw new Error(r.text || "Ani returned nothing.");
   return storeTranscript(db, ownerId, server.id, r.text, "pull");
 }
+
+export const KNOWLEDGE_PROMPT =
+  "Please give me a dated summary of everything you know about me, organised under headings: preferences, ongoing projects, schedule and plans, people and relationships, goals, and recent conversations. Put the date you learned or last discussed each item in brackets, e.g. [2026-11-28]. Leave out passwords and other secrets.";
+
+/** Ask the companion what it knows and save the answer as a Markdown file. */
+export async function saveKnowledgeSummary(db: Client, ownerId: string, server: Conn & { name: string }) {
+  const session = await RemoteSession.open(server);
+  const r = await session.callTool("ask", { text: KNOWLEDGE_PROMPT });
+  if (r.isError || !r.text.trim()) throw new Error(r.text || `${server.name} returned nothing.`);
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  const name = `${server.name} knowledge summary ${day} ${now.toISOString().slice(11, 16).replace(":", "")}.md`;
+  const body = new TextEncoder().encode(`# What ${server.name} knows — ${day}\n\n_Asked ${now.toISOString()}_\n\n${r.text}\n`);
+  const path = `${ownerId}/${crypto.randomUUID()}-${name}`;
+  const { error: upErr } = await db.storage.from("agent-files").upload(path, body, { contentType: "text/markdown" });
+  if (upErr) throw new Error("Could not save the file.");
+  const { error } = await db.from("files").insert({ owner_id: ownerId, name, folder: server.name, storage_path: path, size_bytes: body.byteLength, mime_type: "text/markdown" });
+  if (error) throw new Error("Could not save the file.");
+  return name;
+}
