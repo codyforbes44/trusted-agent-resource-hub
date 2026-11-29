@@ -1,6 +1,6 @@
 import { ToolError } from "@lovable.dev/mcp-js";
 import { log, type AgentSession } from "./agent";
-import { forwardRefusal } from "./file-forward-rules";
+import { forwardRefusal, sendsAsLink, LINK_TTL_SECONDS, saveRefusal } from "./file-forward-rules";
 
 const isText = (mime: string) => mime.startsWith("text/") || /json|xml|javascript|yaml|csv|markdown|sql/.test(mime);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,10 +18,23 @@ export async function injectFiles(
   for (const f of files) {
     const q = s.supabase.from("files").select("id, name, storage_path, mime_type, size_bytes, agent_visible");
     const { data: file } = await (UUID.test(f.file) ? q.eq("id", f.file) : q.eq("name", f.file)).limit(1).maybeSingle();
-    const refusal = forwardRefusal({ allowFiles, fileAccess: s.agent.file_access, file, bytesSoFar: bytes });
+    const refusal = forwardRefusal({ allowFiles, fileAccess: s.agent.file_access, file, inlineBytesSoFar: bytes });
     if (refusal || !file) {
       await log(s, "send_file", `${resource} ← ${f.file}`, false, refusal ?? "File not found.");
       throw new ToolError(`${refusal} (${f.file})`);
+    }
+    if (sendsAsLink(file.size_bytes)) {
+      const { data: link, error: linkErr } = await s.supabase.storage.from("agent-files").createSignedUrl(file.storage_path, LINK_TTL_SECONDS);
+      if (linkErr || !link) {
+        await log(s, "send_file", `${resource} ← ${file.name}`, false, "Link failed");
+        throw new ToolError(`Could not create a link for "${file.name}".`);
+      }
+      out[f.argument] = {
+        name: file.name, mimeType: file.mime_type, sizeBytes: file.size_bytes,
+        url: link.signedUrl, expiresAt: new Date(Date.now() + LINK_TTL_SECONDS * 1000).toISOString(),
+      };
+      await log(s, "send_file", `${resource} ← ${file.name}`, true, `${file.size_bytes} bytes · link (${LINK_TTL_SECONDS / 60} min)`);
+      continue;
     }
     const { data: blob, error } = await s.supabase.storage.from("agent-files").download(file.storage_path);
     if (error || !blob) {
@@ -40,4 +53,26 @@ export async function injectFiles(
     await log(s, "send_file", `${resource} ← ${file.name}`, true, `${file.size_bytes} bytes`);
   }
   return out;
+}
+
+/** Store a remote tool's text result as a new file in the hub. */
+export async function saveResult(s: AgentSession, resource: string, name: string, text: string, folder?: string) {
+  const refusal = saveRefusal(s.agent.file_access);
+  if (refusal) {
+    await log(s, "save_result", `${resource} → ${name}`, false, refusal);
+    throw new ToolError(refusal);
+  }
+  const body = new TextEncoder().encode(text);
+  const mime = /\.json$/i.test(name) ? "application/json" : /\.md$/i.test(name) ? "text/markdown" : "text/plain";
+  const path = `${s.ownerId}/${crypto.randomUUID()}-${name}`;
+  const { error: upErr } = await s.supabase.storage.from("agent-files").upload(path, body, { contentType: mime });
+  if (upErr) throw new ToolError("Could not save the result.");
+  const { data: row, error } = await s.supabase
+    .from("files")
+    .insert({ owner_id: s.ownerId, name, folder: folder ?? "", storage_path: path, size_bytes: body.byteLength, mime_type: mime })
+    .select("id")
+    .single();
+  if (error || !row) throw new ToolError("Could not save the result.");
+  await log(s, "save_result", `${resource} → ${name}`, true, `${body.byteLength} B`);
+  return row.id;
 }

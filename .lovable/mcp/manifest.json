@@ -316,7 +316,7 @@
               "additionalProperties": {}
             },
             "files": {
-              "description": "Stored files to send: each puts a file (name or id from list_files) into the named argument. Text files arrive as text; others as { name, mimeType, base64 }. Needs the owner's permission.",
+              "description": "Stored files to send: each puts a file (name or id from list_files) into the named argument. Files up to 2 MB arrive inline (text, or { name, mimeType, base64 }); larger ones (up to 50 MB) arrive as { name, mimeType, sizeBytes, url, expiresAt } with a 10-minute download link. Needs the owner's permission.",
               "maxItems": 10,
               "type": "array",
               "items": {
@@ -338,6 +338,18 @@
                   "file"
                 ]
               }
+            },
+            "save_result_as": {
+              "description": "Also save the remote result as a new stored file with this name (needs read-and-write file access).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^/\\\\]+$"
+            },
+            "save_folder": {
+              "description": "Folder for the saved result; omit for root.",
+              "type": "string",
+              "maxLength": 200
             }
           },
           "required": [
