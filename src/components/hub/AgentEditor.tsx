@@ -291,6 +291,7 @@ export function RemoteAccess({
                     </label>
                   )}
                 </div>
+                {g && s.kind === "rest" && <ReadOnlyToggle agentId={agentId} agentName={agentName} serverId={s.id} serverName={s.name} methods={g.allowed_methods} />}
                 {g && (
                   <label className="mt-2 flex min-h-9 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
                     <Switch checked={g.allow_files} onCheckedChange={(v) => onFiles(s.id, v)} aria-label={`Let ${agentName} send my files to ${s.name}`} />
@@ -324,5 +325,24 @@ export function RemoteAccess({
         </ul>
       )}
     </div>
+  );
+}
+
+function ReadOnlyToggle({ agentId, agentName, serverId, serverName, methods }: { agentId: string; agentName: string; serverId: string; serverName: string; methods: string[] | null }) {
+  const qc = useQueryClient();
+  const readOnly = methods !== null && !methods.some((m) => m !== "GET" && m !== "HEAD");
+  const mut = useMutation({
+    mutationFn: async (on: boolean) => {
+      const { error } = await supabase.from("agent_remote_grants").update({ allowed_methods: on ? ["GET", "HEAD"] : null }).eq("agent_id", agentId).eq("server_id", serverId);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["remote-servers"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <label className="mt-2 flex min-h-9 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+      <Switch checked={readOnly} onCheckedChange={(v) => mut.mutate(v)} aria-label={`Limit ${agentName} to read-only requests on ${serverName}`} />
+      Read-only requests (GET) only
+    </label>
   );
 }

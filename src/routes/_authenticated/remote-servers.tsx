@@ -33,8 +33,9 @@ export const Route = createFileRoute("/_authenticated/remote-servers")({
   component: RemoteServersPage,
 });
 
-type AuthType = "none" | "bearer" | "header" | "oauth";
-const AUTH_LABEL: Record<AuthType, string> = { none: "No sign-in", bearer: "Bearer token / API key", header: "Custom header", oauth: "Sign in with account (OAuth)" };
+type AuthType = "none" | "bearer" | "header" | "query" | "oauth";
+type Kind = "mcp" | "rest";
+const AUTH_LABEL: Record<AuthType, string> = { none: "No sign-in", bearer: "Bearer token / API key", header: "Custom header", query: "Key in address (query parameter)", oauth: "Sign in with account (OAuth)" };
 
 function RemoteServersPage() {
   const { data: servers } = useSuspenseQuery(remoteServersQuery);
@@ -110,7 +111,7 @@ function RemoteServersPage() {
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
                     <StatusBadge status={s.last_status} />
                     <span className="text-muted-foreground">{s.enabled ? "On" : "Off"}</span>
-                    <span className="text-muted-foreground">{s.tools.length} tools</span>
+                    <span className="text-muted-foreground">{s.kind === "rest" ? "API" : `${s.tools.length} tools`}</span>
                     <span className="text-muted-foreground">{s.agent_remote_grants.length} agent{s.agent_remote_grants.length === 1 ? "" : "s"}</span>
                   </p>
                 </div>
@@ -154,7 +155,9 @@ function RemoteServersPage() {
                 </div>
                 {s.auth_type === "oauth" && <OAuthRow server={s} onChanged={refresh} />}
                 {s.last_status === "error" && s.last_error && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-destructive">{s.last_error}</p>}
-                <div>
+                {s.kind === "rest" ? (
+                  <p className="text-muted-foreground">API service. Granted agents send requests with <span className="font-mono">call_external_api</span>; the hub adds the key and stays on this address.</p>
+                ) : <div>
                   <p className="mb-1.5 text-muted-foreground">Tools ({s.tools.length})</p>
                   {s.tools.length === 0 ? (
                     <p className="text-muted-foreground">Test the connection to load tools.</p>
@@ -168,7 +171,7 @@ function RemoteServersPage() {
                       ))}
                     </ul>
                   )}
-                </div>
+                </div>}
               </div>
               <InboxPanel server={s} onChanged={refresh} />
               {(s.inbox_enabled || s.tools.some((t) => t.name === "ask")) && <CapabilitiesPanel server={s} />}
@@ -219,12 +222,14 @@ function ServerDialog({ server, onClose, onSaved }: { server: RemoteServerRow | 
   const save = useServerFn(saveRemoteServer);
   const [name, setName] = useState(server?.name ?? "");
   const [url, setUrl] = useState(server?.url ?? "https://");
+  const [kind, setKind] = useState<Kind>((server?.kind as Kind) ?? "mcp");
   const [authType, setAuthType] = useState<AuthType>((server?.auth_type as AuthType) ?? "bearer");
+  const authChoices = (Object.keys(AUTH_LABEL) as AuthType[]).filter((k) => (kind === "rest" ? k !== "oauth" : k !== "query"));
   const [headerName, setHeaderName] = useState(server?.header_name ?? "");
   const [token, setToken] = useState("");
   const mut = useMutation({
     mutationFn: () =>
-      save({ data: { id: server?.id, name, url, auth_type: authType, header_name: authType === "header" ? headerName : undefined, token: token || undefined } }),
+      save({ data: { id: server?.id, name, url, kind, auth_type: authType, header_name: authType === "header" || authType === "query" ? headerName : undefined, token: token || undefined } }),
     onSuccess: (r) => { toast.success("Server saved"); onSaved(r.id, authType); },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -238,22 +243,32 @@ function ServerDialog({ server, onClose, onSaved }: { server: RemoteServerRow | 
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); mut.mutate(); }}>
           <div className="space-y-1.5"><Label htmlFor="rs-name">Name</Label><Input id="rs-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="github" required /></div>
-          <div className="space-y-1.5"><Label htmlFor="rs-url">Server address</Label><Input id="rs-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/mcp" required /></div>
+          <div className="space-y-1.5">
+            <Label htmlFor="rs-kind">Type</Label>
+            <Select value={kind} onValueChange={(v) => { setKind(v as Kind); if (v === "rest" && authType === "oauth") setAuthType("bearer"); if (v === "mcp" && authType === "query") setAuthType("bearer"); }}>
+              <SelectTrigger id="rs-kind" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="mcp">MCP server</SelectItem>
+                <SelectItem value="rest">API (REST) with an API key</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5"><Label htmlFor="rs-url">{kind === "rest" ? "API base address" : "Server address"}</Label><Input id="rs-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/mcp" required /></div>
           <div className="space-y-1.5">
             <Label htmlFor="rs-auth">Sign-in</Label>
             <Select value={authType} onValueChange={(v) => setAuthType(v as AuthType)}>
               <SelectTrigger id="rs-auth" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {(Object.keys(AUTH_LABEL) as AuthType[]).map((k) => <SelectItem key={k} value={k}>{AUTH_LABEL[k]}</SelectItem>)}
+                {authChoices.map((k) => <SelectItem key={k} value={k}>{AUTH_LABEL[k]}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          {authType === "header" && (
-            <div className="space-y-1.5"><Label htmlFor="rs-header">Header name</Label><Input id="rs-header" value={headerName} onChange={(e) => setHeaderName(e.target.value)} placeholder="X-API-Key" required /></div>
+          {(authType === "header" || authType === "query") && (
+            <div className="space-y-1.5"><Label htmlFor="rs-header">{authType === "query" ? "Parameter name" : "Header name"}</Label><Input id="rs-header" value={headerName} onChange={(e) => setHeaderName(e.target.value)} placeholder={authType === "query" ? "api_key" : "X-API-Key"} required /></div>
           )}
           {authType !== "none" && authType !== "oauth" && (
             <div className="space-y-1.5">
-              <Label htmlFor="rs-token">{authType === "bearer" ? "Token or API key" : "Header value"}</Label>
+              <Label htmlFor="rs-token">{authType === "header" ? "Header value" : "Token or API key"}</Label>
               <Input id="rs-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={server ? "Leave blank to keep the saved key" : ""} required={!server || server.auth_type === "none" || server.auth_type === "oauth"} />
             </div>
           )}

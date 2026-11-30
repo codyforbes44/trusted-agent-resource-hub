@@ -28,6 +28,7 @@ const TOOLS = [
   ["mark_instructions_read", "write", "Mark inbox instructions as handled"],
   ["pull_conversation", "tool call", "Save a companion's recent conversation"],
   ["ask_meta_model", "tool call", "Ask the Meta model (needs permission, daily limit)"],
+  ["call_external_api", "tool call", "Send a request to a granted API service; the hub adds its key"],
 ] as const;
 
 function CopyBlock({ text }: { text: string }) {

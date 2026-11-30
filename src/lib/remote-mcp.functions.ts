@@ -6,8 +6,9 @@ import { RemoteSession, validateRemoteUrl } from "./remote-mcp.server";
 import { withCreds } from "./remote-creds.server";
 
 const authSchema = z.object({
-  auth_type: z.enum(["none", "bearer", "header", "oauth"]),
-  header_name: z.string().regex(/^[A-Za-z0-9-]{1,64}$/, "Header names use letters, numbers and dashes.").optional(),
+  kind: z.enum(["mcp", "rest"]).default("mcp"),
+  auth_type: z.enum(["none", "bearer", "header", "query", "oauth"]),
+  header_name: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Names use letters, numbers, dashes and underscores.").optional(),
   token: z.string().max(8000).optional(),
 });
 
@@ -18,10 +19,12 @@ export const saveRemoteServer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const url = validateRemoteUrl(data.url);
-    if (data.auth_type === "header" && !data.header_name) throw new Error("Enter the header name.");
+    if ((data.auth_type === "header" || data.auth_type === "query") && !data.header_name) throw new Error("Enter the header or parameter name.");
+    if (data.kind === "rest" && data.auth_type === "oauth") throw new Error("API services use a key, not account sign-in.");
+    if (data.kind === "mcp" && data.auth_type === "query") throw new Error("MCP servers take the key as a token or header.");
     const patch: {
-      name: string; url: string; auth_type: string; header_name: string | null; ciphertext?: string | null;
-    } = { name: data.name, url, auth_type: data.auth_type, header_name: data.auth_type === "header" ? data.header_name ?? null : null };
+      name: string; url: string; kind: string; auth_type: string; header_name: string | null; ciphertext?: string | null;
+    } = { name: data.name, url, kind: data.kind, auth_type: data.auth_type, header_name: data.auth_type === "header" || data.auth_type === "query" ? data.header_name ?? null : null };
     if (data.auth_type === "none" || data.auth_type === "oauth") patch.ciphertext = null;
     else if (data.token) patch.ciphertext = await encryptSecret(data.token);
     else if (!data.id) throw new Error("Enter the token or key for this server.");
@@ -41,8 +44,13 @@ export const testRemoteServer = createServerFn({ method: "POST" })
     const { data: isOwner } = await context.supabase.rpc("is_owner");
     if (!isOwner) throw new Error("Only the hub owner can do this.");
     const { data: row, error } = await context.supabase
-      .from("remote_servers").select("id, url, auth_type, header_name").eq("id", data.id).single();
+      .from("remote_servers").select("id, url, kind, auth_type, header_name").eq("id", data.id).single();
     if (error || !row) throw new Error("Server not found.");
+    if (row.kind === "rest") {
+      // APIs have no tool list; a saved key is enough. Owner checks it with a real call from an agent.
+      await context.supabase.from("remote_servers").update({ last_status: "ok", last_error: null, last_checked_at: new Date().toISOString(), cached_tools: [] }).eq("id", data.id);
+      return { ok: true as const, toolCount: 0 };
+    }
     const s = await withCreds(row);
     const now = new Date().toISOString();
     try {

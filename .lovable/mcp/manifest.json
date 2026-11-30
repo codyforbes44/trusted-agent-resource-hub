@@ -241,7 +241,7 @@
       {
         "name": "list_remote_servers",
         "title": "List remote servers",
-        "description": "List the remote MCP servers the owner lets this agent use through the hub.",
+        "description": "List the remote MCP servers and API services the owner lets this agent use through the hub.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
@@ -537,6 +537,55 @@
           },
           "required": [
             "prompt"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "call_external_api",
+        "title": "Call external API",
+        "description": "Send one HTTP request to an API service the owner connected (its key is added by the hub and never shown).",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "server": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "API name from list_remote_servers."
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "GET",
+                "HEAD",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ],
+              "description": "HTTP method."
+            },
+            "path": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "Path relative to the API address, e.g. /v1/items?limit=5."
+            },
+            "body": {
+              "description": "JSON body (or text) for POST/PUT/PATCH/DELETE."
+            }
+          },
+          "required": [
+            "server",
+            "method",
+            "path"
           ],
           "additionalProperties": false
         },

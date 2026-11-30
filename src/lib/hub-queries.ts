@@ -94,7 +94,7 @@ export type CachedRemoteTool = { name: string; description: string; readOnly: bo
 async function fetchRemoteServers() {
   const { data, error } = await supabase
     .from("remote_servers")
-    .select("id, name, url, auth_type, header_name, enabled, last_status, last_error, last_checked_at, cached_tools, created_at, oauth_account, oauth_connected_at, inbox_enabled, agent_remote_grants(agent_id, allowed_tools, allow_files, allow_instructions)")
+    .select("id, name, url, kind, auth_type, header_name, enabled, last_status, last_error, last_checked_at, cached_tools, created_at, oauth_account, oauth_connected_at, inbox_enabled, agent_remote_grants(agent_id, allowed_tools, allowed_methods, allow_files, allow_instructions)")
     .order("name");
   if (error) throw error;
   return data.map((s) => ({ ...s, tools: (Array.isArray(s.cached_tools) ? s.cached_tools : []) as unknown as CachedRemoteTool[] }));
@@ -149,3 +149,14 @@ export const savedAnswersQuery = (serverId: string, speaker: string) =>
     },
     refetchInterval: 30_000,
   });
+
+async function fetchHubApiKeys() {
+  const { data, error } = await supabase
+    .from("hub_api_keys")
+    .select("id, name, prefix, expires_at, last_used_at, revoked_at, created_at")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+export type HubApiKeyRow = Awaited<ReturnType<typeof fetchHubApiKeys>>[number];
+export const hubApiKeysQuery = queryOptions({ queryKey: ["hub-api-keys"], queryFn: fetchHubApiKeys });

@@ -27,6 +27,7 @@ export default defineTool({
     const s = await resolveAgent(ctx);
     const { server, allowFiles, isToolAllowed } = await loadGrantedServer(s, serverName, "call_remote_tool");
     const resource = `${serverName}/${tool}`;
+    if (server.kind === "rest") throw new ToolError(`"${serverName}" is an API, not an MCP server. Use call_external_api.`);
     if (!isToolAllowed(tool)) {
       await log(s, "call_remote_tool", resource, false, "Tool not granted");
       throw new ToolError(`Tool "${tool}" on "${serverName}" is not available to this agent.`);

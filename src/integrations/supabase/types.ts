@@ -63,6 +63,7 @@ export type Database = {
           agent_id: string
           allow_files: boolean
           allow_instructions: boolean
+          allowed_methods: string[] | null
           allowed_tools: string[] | null
           created_at: string
           owner_id: string
@@ -72,6 +73,7 @@ export type Database = {
           agent_id: string
           allow_files?: boolean
           allow_instructions?: boolean
+          allowed_methods?: string[] | null
           allowed_tools?: string[] | null
           created_at?: string
           owner_id: string
@@ -81,6 +83,7 @@ export type Database = {
           agent_id?: string
           allow_files?: boolean
           allow_instructions?: boolean
+          allowed_methods?: string[] | null
           allowed_tools?: string[] | null
           created_at?: string
           owner_id?: string
@@ -249,6 +252,42 @@ export type Database = {
         }
         Relationships: []
       }
+      hub_api_keys: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          key_hash: string
+          last_used_at: string | null
+          name: string
+          owner_id: string
+          prefix: string
+          revoked_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key_hash: string
+          last_used_at?: string | null
+          name: string
+          owner_id: string
+          prefix: string
+          revoked_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key_hash?: string
+          last_used_at?: string | null
+          name?: string
+          owner_id?: string
+          prefix?: string
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
       mcp_auth_failures: {
         Row: {
           account: string | null
@@ -332,6 +371,7 @@ export type Database = {
           id: string
           inbox_enabled: boolean
           inbox_secret_hash: string | null
+          kind: string
           last_checked_at: string | null
           last_error: string | null
           last_status: string | null
@@ -355,6 +395,7 @@ export type Database = {
           id?: string
           inbox_enabled?: boolean
           inbox_secret_hash?: string | null
+          kind?: string
           last_checked_at?: string | null
           last_error?: string | null
           last_status?: string | null
@@ -378,6 +419,7 @@ export type Database = {
           id?: string
           inbox_enabled?: boolean
           inbox_secret_hash?: string | null
+          kind?: string
           last_checked_at?: string | null
           last_error?: string | null
           last_status?: string | null

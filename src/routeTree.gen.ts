@@ -17,6 +17,7 @@ import { Route as MeRouteRouteImport } from './routes/me/route'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedActivityRouteImport } from './routes/_authenticated/activity'
 import { Route as AuthenticatedAgentsRouteImport } from './routes/_authenticated/agents'
+import { Route as AuthenticatedApiKeysRouteImport } from './routes/_authenticated/api-keys'
 import { Route as AuthenticatedConnectRouteImport } from './routes/_authenticated/connect'
 import { Route as AuthenticatedConversationsRouteImport } from './routes/_authenticated/conversations'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -33,6 +34,7 @@ import { Route as MeSecretsRouteImport } from './routes/me/secrets'
 import { Route as MeToolsRouteImport } from './routes/me/tools'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedAgentsAgentIdRouteImport } from './routes/_authenticated/agents_.$agentId'
+import { Route as ApiPublicHubRouteImport } from './routes/api/public/hub'
 import { Route as AuthenticatedAgentsAgentIdConsoleRouteImport } from './routes/_authenticated/agents_.$agentId_.console'
 import { Route as ApiPublicInboxServerIdRouteImport } from './routes/api/public/inbox/$serverId'
 import { Route as ApiPublicRemoteOauthCallbackRouteImport } from './routes/api/public/remote-oauth/callback'
@@ -75,6 +77,11 @@ const AuthenticatedActivityRoute = AuthenticatedActivityRouteImport.update({
 const AuthenticatedAgentsRoute = AuthenticatedAgentsRouteImport.update({
   id: '/agents',
   path: '/agents',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedApiKeysRoute = AuthenticatedApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedConnectRoute = AuthenticatedConnectRouteImport.update({
@@ -160,6 +167,11 @@ const AuthenticatedAgentsAgentIdRoute =
     path: '/agents/$agentId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicHubRoute = ApiPublicHubRouteImport.update({
+  id: '/api/public/hub',
+  path: '/api/public/hub',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAgentsAgentIdConsoleRoute =
   AuthenticatedAgentsAgentIdConsoleRouteImport.update({
     id: '/agents_/$agentId_/console',
@@ -186,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/activity': typeof AuthenticatedActivityRoute
   '/agents': typeof AuthenticatedAgentsRoute
+  '/api-keys': typeof AuthenticatedApiKeysRoute
   '/connect': typeof AuthenticatedConnectRoute
   '/conversations': typeof AuthenticatedConversationsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -202,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/me/': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
+  '/api/public/hub': typeof ApiPublicHubRoute
   '/agents/$agentId/console': typeof AuthenticatedAgentsAgentIdConsoleRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -213,6 +227,7 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/activity': typeof AuthenticatedActivityRoute
   '/agents': typeof AuthenticatedAgentsRoute
+  '/api-keys': typeof AuthenticatedApiKeysRoute
   '/connect': typeof AuthenticatedConnectRoute
   '/conversations': typeof AuthenticatedConversationsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -229,6 +244,7 @@ export interface FileRoutesByTo {
   '/me': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
+  '/api/public/hub': typeof ApiPublicHubRoute
   '/agents/$agentId/console': typeof AuthenticatedAgentsAgentIdConsoleRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -243,6 +259,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/activity': typeof AuthenticatedActivityRoute
   '/_authenticated/agents': typeof AuthenticatedAgentsRoute
+  '/_authenticated/api-keys': typeof AuthenticatedApiKeysRoute
   '/_authenticated/connect': typeof AuthenticatedConnectRoute
   '/_authenticated/conversations': typeof AuthenticatedConversationsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -259,6 +276,7 @@ export interface FileRoutesById {
   '/me/': typeof MeIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/agents_/$agentId': typeof AuthenticatedAgentsAgentIdRoute
+  '/api/public/hub': typeof ApiPublicHubRoute
   '/_authenticated/agents_/$agentId_/console': typeof AuthenticatedAgentsAgentIdConsoleRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
@@ -273,6 +291,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/activity'
     | '/agents'
+    | '/api-keys'
     | '/connect'
     | '/conversations'
     | '/dashboard'
@@ -289,6 +308,7 @@ export interface FileRouteTypes {
     | '/me/'
     | '/.lovable/oauth/consent'
     | '/agents/$agentId'
+    | '/api/public/hub'
     | '/agents/$agentId/console'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -300,6 +320,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/activity'
     | '/agents'
+    | '/api-keys'
     | '/connect'
     | '/conversations'
     | '/dashboard'
@@ -316,6 +337,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/.lovable/oauth/consent'
     | '/agents/$agentId'
+    | '/api/public/hub'
     | '/agents/$agentId/console'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -329,6 +351,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/activity'
     | '/_authenticated/agents'
+    | '/_authenticated/api-keys'
     | '/_authenticated/connect'
     | '/_authenticated/conversations'
     | '/_authenticated/dashboard'
@@ -345,6 +368,7 @@ export interface FileRouteTypes {
     | '/me/'
     | '/.lovable/oauth/consent'
     | '/_authenticated/agents_/$agentId'
+    | '/api/public/hub'
     | '/_authenticated/agents_/$agentId_/console'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
@@ -359,6 +383,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   CallAgentIdRoute: typeof CallAgentIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiPublicHubRoute: typeof ApiPublicHubRoute
   ApiPublicInboxServerIdRoute: typeof ApiPublicInboxServerIdRoute
   ApiPublicRemoteOauthCallbackRoute: typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -419,6 +444,13 @@ declare module '@tanstack/react-router' {
       path: '/agents'
       fullPath: '/agents'
       preLoaderRoute: typeof AuthenticatedAgentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/api-keys': {
+      id: '/_authenticated/api-keys'
+      path: '/api-keys'
+      fullPath: '/api-keys'
+      preLoaderRoute: typeof AuthenticatedApiKeysRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/connect': {
@@ -533,6 +565,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAgentsAgentIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/hub': {
+      id: '/api/public/hub'
+      path: '/api/public/hub'
+      fullPath: '/api/public/hub'
+      preLoaderRoute: typeof ApiPublicHubRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/agents_/$agentId_/console': {
       id: '/_authenticated/agents_/$agentId_/console'
       path: '/agents/$agentId/console'
@@ -560,6 +599,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedActivityRoute: typeof AuthenticatedActivityRoute
   AuthenticatedAgentsRoute: typeof AuthenticatedAgentsRoute
+  AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute
   AuthenticatedConnectRoute: typeof AuthenticatedConnectRoute
   AuthenticatedConversationsRoute: typeof AuthenticatedConversationsRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
@@ -574,6 +614,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedActivityRoute: AuthenticatedActivityRoute,
   AuthenticatedAgentsRoute: AuthenticatedAgentsRoute,
+  AuthenticatedApiKeysRoute: AuthenticatedApiKeysRoute,
   AuthenticatedConnectRoute: AuthenticatedConnectRoute,
   AuthenticatedConversationsRoute: AuthenticatedConversationsRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
@@ -620,6 +661,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   CallAgentIdRoute: CallAgentIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiPublicHubRoute: ApiPublicHubRoute,
   ApiPublicInboxServerIdRoute: ApiPublicInboxServerIdRoute,
   ApiPublicRemoteOauthCallbackRoute: ApiPublicRemoteOauthCallbackRoute,
 }
