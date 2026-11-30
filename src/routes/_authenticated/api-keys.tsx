@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Copy, KeySquare, Plus, ShieldOff, TriangleAlert } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { hubApiKeysQuery, type HubApiKeyRow } from "@/lib/hub-queries";
+import { agentsQuery, hubApiKeysQuery, type HubApiKeyRow } from "@/lib/hub-queries";
 import { createHubApiKey } from "@/lib/hub-api-keys.functions";
 import { HUB_API_ACTIONS, hubKeyRefusal } from "@/lib/hub-api-rules";
 import { pageHead } from "@/lib/head";
@@ -30,6 +30,7 @@ function copy(text: string) {
 
 function ApiKeysPage() {
   const { data: keys } = useSuspenseQuery(hubApiKeysQuery);
+  const { data: agents } = useQuery(agentsQuery);
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
@@ -42,6 +43,15 @@ function ApiKeysPage() {
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Key revoked"); void qc.invalidateQueries({ queryKey: ["hub-api-keys"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const link = useMutation({
+    mutationFn: async ({ id, agentId }: { id: string; agentId: string | null }) => {
+      const { error } = await supabase.from("hub_api_keys").update({ agent_id: agentId }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Linked agent updated"); void qc.invalidateQueries({ queryKey: ["hub-api-keys"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -77,6 +87,15 @@ function ApiKeysPage() {
                     {k.expires_at && !k.revoked_at && <Timestamp iso={k.expires_at} prefix="expires" />}
                     {k.last_used_at ? <Timestamp iso={k.last_used_at} prefix="last used" /> : <span>never used</span>}
                   </p>
+                  <div className="mt-2 max-w-60">
+                    <Select value={k.agent_id ?? "none"} disabled={link.isPending} onValueChange={(v) => link.mutate({ id: k.id, agentId: v === "none" ? null : v })}>
+                      <SelectTrigger className="h-9 w-full text-xs" aria-label={`Linked agent for ${k.name}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No linked agent</SelectItem>
+                        {(agents ?? []).map((a) => <SelectItem key={a.id} value={a.id}>Agent: {a.name}{a.revoked ? " (revoked)" : ""}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 {!k.revoked_at && (
                   <ConfirmButton size="sm" variant="ghost" className="min-h-10" title={`Revoke ${k.name}?`} body="Apps using this key lose access on their next call. This can't be undone." confirmLabel="Revoke" pending={revoke.isPending && revoke.variables?.id === k.id} onConfirm={() => revoke.mutate(k)}>

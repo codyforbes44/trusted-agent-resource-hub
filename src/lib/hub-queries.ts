@@ -173,7 +173,7 @@ export const savedAnswersQuery = (serverId: string, speaker: string) =>
 async function fetchHubApiKeys() {
   const { data, error } = await supabase
     .from("hub_api_keys")
-    .select("id, name, prefix, expires_at, last_used_at, revoked_at, created_at")
+    .select("id, name, prefix, expires_at, last_used_at, revoked_at, created_at, agent_id")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;

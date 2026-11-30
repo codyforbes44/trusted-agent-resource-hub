@@ -13,19 +13,24 @@ export class HubApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-type KeyCtx = { id: string; owner_id: string; name: string; expires_at: string | null };
+type KeyCtx = { id: string; owner_id: string; name: string; expires_at: string | null; agent_id: string | null };
 
 export async function authenticateHubKey(token: string | null): Promise<KeyCtx> {
   if (!looksLikeHubKey(token)) throw new HubApiError(401, "Send Authorization: Bearer hub_… with a hub API key.");
   const { data: row } = await supabaseAdmin
-    .from("hub_api_keys").select("id, owner_id, name, expires_at, revoked_at").eq("key_hash", await sha256Hex(token)).maybeSingle();
+    .from("hub_api_keys").select("id, owner_id, name, expires_at, revoked_at, agent_id").eq("key_hash", await sha256Hex(token)).maybeSingle();
   const refusal = hubKeyRefusal(row);
   if (refusal || !row) throw new HubApiError(401, refusal ?? "Unknown API key.");
   const since = new Date(Date.now() - 60_000).toISOString();
   const { count } = await supabaseAdmin.from("activity_log").select("id", { count: "exact", head: true })
     .eq("owner_id", row.owner_id).eq("agent_name", `api key: ${row.name}`).gte("created_at", since);
   if ((count ?? 0) >= HUB_KEY_RATE_PER_MINUTE) throw new HubApiError(429, "Too many requests; slow down.");
-  await supabaseAdmin.from("hub_api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", row.id);
+  const now = new Date().toISOString();
+  // A key linked to an agent counts as that agent checking in.
+  await Promise.all([
+    supabaseAdmin.from("hub_api_keys").update({ last_used_at: now }).eq("id", row.id),
+    row.agent_id ? supabaseAdmin.from("agents").update({ last_seen_at: now }).eq("id", row.agent_id).eq("owner_id", row.owner_id) : null,
+  ]);
   return row;
 }
 

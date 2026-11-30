@@ -301,6 +301,7 @@ export type Database = {
       }
       hub_api_keys: {
         Row: {
+          agent_id: string | null
           created_at: string
           expires_at: string | null
           id: string
@@ -312,6 +313,7 @@ export type Database = {
           revoked_at: string | null
         }
         Insert: {
+          agent_id?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
@@ -323,6 +325,7 @@ export type Database = {
           revoked_at?: string | null
         }
         Update: {
+          agent_id?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
@@ -333,7 +336,15 @@ export type Database = {
           prefix?: string
           revoked_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "hub_api_keys_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mcp_auth_failures: {
         Row: {
