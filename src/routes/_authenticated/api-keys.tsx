@@ -35,7 +35,9 @@ function ApiKeysPage() {
   const [creating, setCreating] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
   const [endpoint, setEndpoint] = useState("/api/public/hub");
-  useEffect(() => setEndpoint(`${window.location.origin}/api/public/hub`), []);
+  useEffect(() => {
+    setEndpoint(`${window.location.origin}/api/public/hub`);
+  }, []);
 
   const revoke = useMutation({
     mutationFn: async (k: HubApiKeyRow) => {

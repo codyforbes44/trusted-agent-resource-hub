@@ -120,7 +120,9 @@ export function AgentCard({
   const [name, setName] = useState(agent.name);
   const [capDraft, setCapDraft] = useState(String(agent.meta_model_daily_cap));
   const usage = useQuery(metaModelUsageQuery(agent.id));
-  useEffect(() => setCapDraft(String(agent.meta_model_daily_cap)), [agent.meta_model_daily_cap]);
+  useEffect(() => {
+    setCapDraft(String(agent.meta_model_daily_cap));
+  }, [agent.meta_model_daily_cap]);
   const granted = new Set(agent.secret_grants.map((g) => g.secret_id));
 
   return (

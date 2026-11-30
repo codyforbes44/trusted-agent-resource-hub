@@ -48,7 +48,9 @@ function CopyBlock({ text }: { text: string }) {
 
 function ConnectPage() {
   const [origin, setOrigin] = useState("https://your-app.lovable.app");
-  useEffect(() => setOrigin(window.location.origin), []);
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
   const url = `${origin}/mcp`;
 
   return (

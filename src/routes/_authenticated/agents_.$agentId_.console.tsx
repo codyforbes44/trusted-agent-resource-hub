@@ -117,7 +117,9 @@ function AgentConsole() {
     },
   });
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [msgs.length, send.isPending]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [msgs.length, send.isPending]);
 
   if (!agent) return null;
   const toolOptions = granted.flatMap((g) => g.tools.map((t) => ({ value: `tool:${g.server}/${t.name}` as Mode, label: `${g.server} · ${t.name}` })));
