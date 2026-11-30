@@ -12,22 +12,22 @@ export const Route = createFileRoute("/_authenticated/connect")({
 });
 
 const TOOLS = [
-  ["whoami", "The agent's identity and permissions"],
-  ["list_files", "Files you made available to agents"],
-  ["read_file", "Read a file's contents"],
-  ["upload_file", "Create a file (needs read & write access)"],
-  ["delete_file", "Delete a file (needs read & write access)"],
-  ["list_secrets", "Names of secrets granted to the agent"],
-  ["get_secret", "A granted secret's value"],
-  ["list_activity", "The agent's own recent calls"],
-  ["list_remote_servers", "Remote servers granted to the agent"],
-  ["list_remote_tools", "Tools it may call on a granted server"],
-  ["call_remote_tool", "Run a granted remote tool through the hub"],
-  ["summarize_result", "Turn a result into a searchable summary file"],
-  ["list_instructions", "Instructions sent to the hub's inbox (needs permission)"],
-  ["mark_instructions_read", "Mark inbox instructions as handled"],
-  ["pull_conversation", "Save a companion's recent conversation"],
-  ["ask_meta_model", "Ask the Meta model (needs permission)"],
+  ["whoami", "read", "The agent's identity and permissions"],
+  ["list_files", "read", "Files you made available to agents"],
+  ["read_file", "read", "Read a visible file's contents"],
+  ["upload_file", "write", "Create a file (needs read & write access)"],
+  ["delete_file", "destructive", "Delete a visible file (needs read & write access)"],
+  ["list_secrets", "read", "Names of secrets granted to the agent — no values"],
+  ["get_secret", "read", "A granted secret's value; protected secrets are never shared"],
+  ["list_activity", "read", "The agent's own recent calls"],
+  ["list_remote_servers", "read", "Remote servers granted to the agent"],
+  ["list_remote_tools", "read", "Tools it may call on a granted server"],
+  ["call_remote_tool", "tool call", "Run a granted remote tool through the hub — Zapier actions run here, there is no separate Zapier tool"],
+  ["summarize_result", "write", "Turn a result into a summary file"],
+  ["list_instructions", "read", "Instructions sent to the hub's inbox (needs permission)"],
+  ["mark_instructions_read", "write", "Mark inbox instructions as handled"],
+  ["pull_conversation", "tool call", "Save a companion's recent conversation"],
+  ["ask_meta_model", "tool call", "Ask the Meta model (needs permission, daily limit)"],
 ] as const;
 
 function CopyBlock({ text }: { text: string }) {
@@ -89,11 +89,12 @@ function ConnectPage() {
       </section>
 
       <section className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold">Tools agents get</h2>
+        <h2 className="mb-3 text-sm font-semibold">Tools agents get ({TOOLS.length})</h2>
         <ul className="divide-y rounded-lg border bg-card">
-          {TOOLS.map(([name, desc]) => (
-            <li key={name} className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-[200px_minmax(0,1fr)]">
+          {TOOLS.map(([name, kind, desc]) => (
+            <li key={name} className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-[200px_90px_minmax(0,1fr)]">
               <code className="font-mono text-xs text-primary">{name}</code>
+              <span className={kind === "destructive" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>{kind}</span>
               <span className="text-sm text-muted-foreground">{desc}</span>
             </li>
           ))}

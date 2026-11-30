@@ -71,7 +71,7 @@ function AgentsPage() {
                     <span className="inline-flex items-center gap-1"><KeyRound className="size-3" />{a.secret_grants.length}</span>
                     <span className="inline-flex items-center gap-1"><Network className="size-3" />{serverCount(a.id)}</span>
                     {a.allow_meta_model && <span className="inline-flex items-center gap-1"><Sparkles className="size-3" />Meta</span>}
-                    <span>Seen {a.last_seen_at ? <Timestamp iso={a.last_seen_at} /> : "never"}</span>
+                    <span>{a.last_seen_at ? <>Connected · last seen <Timestamp iso={a.last_seen_at} /></> : "Last seen: never"}</span>
                   </p>
                 </div>
                 <ChevronRight className="size-4 text-muted-foreground" />
