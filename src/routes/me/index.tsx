@@ -1,6 +1,10 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { FileStack, KeyRound, Network, Sparkles } from "lucide-react";
+import { FileStack, KeyRound, Network, Phone, Sparkles } from "lucide-react";
+import { AgentAvatar } from "@/components/hub/AgentAvatar";
+import { Button } from "@/components/ui/button";
+import { useAgentCall } from "@/components/console/useAgentCall";
+import { CopyCallLink } from "@/components/console/CopyCallLink";
 import { PageHeader } from "@/components/hub/AppShell";
 import { Section } from "@/components/hub/blocks";
 import { Timestamp } from "@/components/hub/Timestamp";
@@ -27,6 +31,7 @@ function Overview() {
   const tools = useQuery(myToolsQuery);
   const fa = fileActions(agent?.file_access ?? "none");
   const files = useQuery({ ...myFilesQuery, enabled: fa.read });
+  const call = useAgentCall(agent);
   if (!agent) return null;
 
   const stats = [
@@ -39,6 +44,19 @@ function Overview() {
   return (
     <>
       <PageHeader eyebrow="Agent" title={`Hi, ${agent.name}`} description="Everything the owner has granted you, in one place. Only the owner can change these." />
+      <section aria-label="Voice call" className="mb-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <AgentAvatar agent={agent} size="lg" />
+        <div className="min-w-0">
+          <p className="font-semibold">Talk by voice</p>
+          <p className="text-xs text-muted-foreground">A live call as {agent.name}, using only what you're granted. Every call is logged.</p>
+        </div>
+        <div className="col-span-2 flex gap-2 sm:col-span-1">
+          <CopyCallLink agentId={agent.id} iconOnly />
+          <Button onClick={call.start} disabled={call.busy} className="min-h-10 flex-1 sm:flex-none">
+            <Phone className="size-4" /> Call
+          </Button>
+        </div>
+      </section>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
           <Link key={s.label} to={s.to} className="rounded-lg border bg-card p-4 transition-colors hover:border-primary/60">
@@ -56,6 +74,7 @@ function Overview() {
           <div><dt className="text-xs text-muted-foreground">Last seen</dt><dd>{agent.last_seen_at ? <Timestamp iso={agent.last_seen_at} /> : "never"}</dd></div>
         </dl>
       </Section>
+      {call.overlay}
     </>
   );
 }

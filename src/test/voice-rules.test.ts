@@ -1,16 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { callDurationSeconds, parseVoiceToolCall, voiceCallRefusal, voiceToolOutput } from "@/lib/voice-rules";
+import { callDurationSeconds, parseVoiceToolCall, voiceCallRefusal, voiceFileRefusal, voiceLogPrefix, voiceSecretNames, voiceToolOutput } from "@/lib/voice-rules";
 import { META_MODEL_ACTIVITY_TOOLS } from "@/lib/meta-model-rules";
 
 describe("voice call access", () => {
-  it("only the owner may call an agent", () => {
-    expect(voiceCallRefusal(false, { revoked: false })).toMatch(/Only the owner/);
+  const owner = { kind: "owner" } as const;
+  const wren = { kind: "agent", userId: "u-wren" } as const;
+  it("a signed-out or unknown caller cannot call", () => {
+    expect(voiceCallRefusal(null, { revoked: false })).toMatch(/can't call this agent/);
   });
   it("revoked agents cannot be called", () => {
-    expect(voiceCallRefusal(true, { revoked: true })).toMatch(/revoked/);
+    expect(voiceCallRefusal(owner, { revoked: true })).toMatch(/revoked/);
+    expect(voiceCallRefusal(wren, { revoked: true, user_id: "u-wren" })).toMatch(/revoked/);
   });
-  it("an active agent can be called by the owner", () => {
-    expect(voiceCallRefusal(true, { revoked: false })).toBeNull();
+  it("the owner can call any active agent", () => {
+    expect(voiceCallRefusal(owner, { revoked: false, user_id: "u-wren" })).toBeNull();
+  });
+  it("an agent account can call only its own agent", () => {
+    expect(voiceCallRefusal(wren, { revoked: false, user_id: "u-wren" })).toBeNull();
+    expect(voiceCallRefusal(wren, { revoked: false, user_id: "u-june" })).toMatch(/can't call this agent/);
+    expect(voiceCallRefusal(wren, null)).toMatch(/can't call this agent/);
+  });
+  it("agent calls log on the dashboard, owner calls in the console", () => {
+    expect(voiceLogPrefix(owner)).toBe("console");
+    expect(voiceLogPrefix(wren)).toBe("dashboard");
+  });
+});
+
+describe("voice files and secrets", () => {
+  const md = { agent_visible: true, mime_type: "text/markdown", size_bytes: 100 };
+  it("needs file access", () => {
+    expect(voiceFileRefusal("none", md)).toMatch(/no file access/);
+    expect(voiceFileRefusal("read", md)).toBeNull();
+  });
+  it("hidden files are not found", () => {
+    expect(voiceFileRefusal("write", { ...md, agent_visible: false })).toMatch(/not found/);
+  });
+  it("only text files are read", () => {
+    expect(voiceFileRefusal("read", { ...md, mime_type: "image/png" })).toMatch(/text files/);
+  });
+  it("protected secrets are never listed", () => {
+    expect(voiceSecretNames(["MODEL_API_KEY", "HUB_MCP_URL"])).toEqual(["HUB_MCP_URL"]);
+  });
+  it("there is no voice tool that returns a secret value", () => {
+    expect(() => parseVoiceToolCall("get_secret", JSON.stringify({ name: "HUB_MCP_URL" }))).toThrow(/Unsupported/);
   });
 });
 

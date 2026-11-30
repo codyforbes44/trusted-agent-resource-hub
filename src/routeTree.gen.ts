@@ -24,6 +24,7 @@ import { Route as AuthenticatedFilesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedRemoteServersRouteImport } from './routes/_authenticated/remote-servers'
 import { Route as AuthenticatedSecretsRouteImport } from './routes/_authenticated/secrets'
 import { Route as AuthenticatedZapierRouteImport } from './routes/_authenticated/zapier'
+import { Route as CallAgentIdRouteImport } from './routes/call.$agentId'
 import { Route as MeIndexRouteImport } from './routes/me/index'
 import { Route as MeActivityRouteImport } from './routes/me/activity'
 import { Route as MeConnectRouteImport } from './routes/me/connect'
@@ -113,6 +114,11 @@ const AuthenticatedZapierRoute = AuthenticatedZapierRouteImport.update({
   path: '/zapier',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const CallAgentIdRoute = CallAgentIdRouteImport.update({
+  id: '/call/$agentId',
+  path: '/call/$agentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MeIndexRoute = MeIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/zapier': typeof AuthenticatedZapierRoute
+  '/call/$agentId': typeof CallAgentIdRoute
   '/me/activity': typeof MeActivityRoute
   '/me/connect': typeof MeConnectRoute
   '/me/files': typeof MeFilesRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/zapier': typeof AuthenticatedZapierRoute
+  '/call/$agentId': typeof CallAgentIdRoute
   '/me/activity': typeof MeActivityRoute
   '/me/connect': typeof MeConnectRoute
   '/me/files': typeof MeFilesRoute
@@ -242,6 +250,7 @@ export interface FileRoutesById {
   '/_authenticated/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/_authenticated/secrets': typeof AuthenticatedSecretsRoute
   '/_authenticated/zapier': typeof AuthenticatedZapierRoute
+  '/call/$agentId': typeof CallAgentIdRoute
   '/me/activity': typeof MeActivityRoute
   '/me/connect': typeof MeConnectRoute
   '/me/files': typeof MeFilesRoute
@@ -271,6 +280,7 @@ export interface FileRouteTypes {
     | '/remote-servers'
     | '/secrets'
     | '/zapier'
+    | '/call/$agentId'
     | '/me/activity'
     | '/me/connect'
     | '/me/files'
@@ -297,6 +307,7 @@ export interface FileRouteTypes {
     | '/remote-servers'
     | '/secrets'
     | '/zapier'
+    | '/call/$agentId'
     | '/me/activity'
     | '/me/connect'
     | '/me/files'
@@ -325,6 +336,7 @@ export interface FileRouteTypes {
     | '/_authenticated/remote-servers'
     | '/_authenticated/secrets'
     | '/_authenticated/zapier'
+    | '/call/$agentId'
     | '/me/activity'
     | '/me/connect'
     | '/me/files'
@@ -345,6 +357,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  CallAgentIdRoute: typeof CallAgentIdRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicInboxServerIdRoute: typeof ApiPublicInboxServerIdRoute
   ApiPublicRemoteOauthCallbackRoute: typeof ApiPublicRemoteOauthCallbackRoute
@@ -456,6 +469,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/zapier'
       preLoaderRoute: typeof AuthenticatedZapierRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/call/$agentId': {
+      id: '/call/$agentId'
+      path: '/call/$agentId'
+      fullPath: '/call/$agentId'
+      preLoaderRoute: typeof CallAgentIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/me/': {
       id: '/me/'
@@ -598,6 +618,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  CallAgentIdRoute: CallAgentIdRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicInboxServerIdRoute: ApiPublicInboxServerIdRoute,
   ApiPublicRemoteOauthCallbackRoute: ApiPublicRemoteOauthCallbackRoute,

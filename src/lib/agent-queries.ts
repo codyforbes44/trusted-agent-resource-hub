@@ -9,7 +9,7 @@ export const myAgentQuery = (userId: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("agents")
-        .select("id, name, owner_id, client_id, file_access, revoked, allow_meta_model, created_at, last_seen_at")
+        .select("id, name, owner_id, client_id, file_access, revoked, allow_meta_model, created_at, last_seen_at, avatar_key")
         .eq("user_id", userId)
         .maybeSingle();
       if (error) throw error;

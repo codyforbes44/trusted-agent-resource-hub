@@ -1,25 +1,65 @@
 // Pure rules for live voice calls (dependency-free for tests).
 import { wrapUntrustedExternalContent } from "./remote-content";
 
-/** Why a voice call may not start for this agent, or null when it may. Owner-only, never for revoked agents. */
-export function voiceCallRefusal(isOwner: boolean, agent: { revoked: boolean } | null): string | null {
-  if (!isOwner) return "Only the owner can call an agent.";
+import { isProtectedSecret } from "./secret-rules";
+
+export type VoiceCaller = { kind: "owner" } | { kind: "agent"; userId: string };
+
+/**
+ * Why a voice call may not start, or null when it may. The owner may call any active agent;
+ * an agent account may call only the agent linked to it. Never revoked agents.
+ */
+export function voiceCallRefusal(caller: VoiceCaller | null, agent: { revoked: boolean; user_id?: string | null } | null): string | null {
+  if (!caller) return "You can't call this agent.";
+  if (caller.kind === "agent" && (!agent || agent.user_id !== caller.userId)) return "You can't call this agent.";
   if (!agent) return "This agent no longer exists.";
-  if (agent.revoked) return "This agent is revoked, so you can't call it.";
+  if (agent.revoked) return caller.kind === "owner" ? "This agent is revoked, so you can't call it." : "Your access was revoked, so you can't start a call.";
   return null;
+}
+
+/** Activity prefix for a call's actions: owner calls log as console, agent calls as dashboard. */
+export function voiceLogPrefix(caller: VoiceCaller): "console" | "dashboard" {
+  return caller.kind === "owner" ? "console" : "dashboard";
+}
+
+const TEXT_MIME = /^text\/|json|xml|javascript|yaml|csv|markdown|sql/;
+export const VOICE_FILE_CHARS = 8000;
+
+/** Why a voice call may not read this file, or null. Needs file access and an agent-visible text file. */
+export function voiceFileRefusal(fileAccess: string, file: { agent_visible: boolean; mime_type: string; size_bytes: number } | null): string | null {
+  if (fileAccess !== "read" && fileAccess !== "write") return "This agent has no file access.";
+  if (!file || !file.agent_visible) return "File not found.";
+  if (!TEXT_MIME.test(file.mime_type)) return "Only text files can be read aloud.";
+  if (file.size_bytes > 2 * 1024 * 1024) return "This file is too large to read in a call.";
+  return null;
+}
+
+/** Granted secret names safe to mention in a call: protected names removed, never values. */
+export function voiceSecretNames(names: string[]): string[] {
+  return names.filter((n) => !isProtectedSecret(n)).sort();
 }
 
 export type VoiceToolCall =
   | { tool: "list_my_tools" }
+  | { tool: "list_my_files" }
+  | { tool: "read_my_file"; file: string }
+  | { tool: "list_my_secrets" }
   | { tool: "ask_meta_model"; prompt: string }
   | { tool: "call_remote_tool"; server: string; name: string; args: Record<string, unknown> };
 
-/** Validate a backend model's tool call. Throws on anything outside the three voice tools. */
+/** Validate a backend model's tool call. Throws on anything outside the voice tools. */
 export function parseVoiceToolCall(name: string, rawArguments: string): VoiceToolCall {
   const value: unknown = JSON.parse(rawArguments || "{}");
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid tool arguments");
   const v = value as Record<string, unknown>;
   if (name === "list_my_tools") return { tool: "list_my_tools" };
+  if (name === "list_my_files") return { tool: "list_my_files" };
+  if (name === "list_my_secrets") return { tool: "list_my_secrets" };
+  if (name === "read_my_file") {
+    const file = v["file"];
+    if (typeof file !== "string" || !file.trim() || file.length > 255) throw new Error("Invalid file");
+    return { tool: "read_my_file", file: file.trim() };
+  }
   if (name === "ask_meta_model") {
     const prompt = v["prompt"];
     if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 20_000) throw new Error("Invalid prompt");

@@ -9,8 +9,8 @@ import { pageHead } from "@/lib/head";
 import { consoleAskMeta, consoleRunRemoteTool } from "@/lib/agent-console.functions";
 import { textArgName } from "@/lib/console-rules";
 import { AgentAvatar } from "@/components/hub/AgentAvatar";
-import { LiveCall, type Caption, type ToolChip } from "@/components/console/LiveCall";
-import { useLiveVoice, type LiveEvent } from "@/hooks/use-live-voice";
+import { useAgentCall } from "@/components/console/useAgentCall";
+import { CopyCallLink } from "@/components/console/CopyCallLink";
 import { Timestamp } from "@/components/hub/Timestamp";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -75,59 +75,7 @@ function AgentConsole() {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
-  const [callOpen, setCallOpen] = useState(false);
-  const [captions, setCaptions] = useState<Caption[]>([]);
-  const [callTools, setCallTools] = useState<ToolChip[]>([]);
-  const [thinking, setThinking] = useState(false);
-  const [billed, setBilled] = useState<number | null>(null);
-
-  function onCallEvent(event: LiveEvent) {
-    if (event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
-      const role = event.type === "session.input_transcript.delta" ? "user" : "assistant";
-      const delta = typeof event["delta"] === "string" ? event["delta"] : "";
-      if (!delta) return;
-      if (role === "assistant") setThinking(false);
-      setCaptions((c) => {
-        const last = c[c.length - 1];
-        if (last && last.role === role) return [...c.slice(0, -1), { ...last, text: last.text + delta }];
-        return [...c.slice(-20), { id: crypto.randomUUID(), role, text: delta.trimStart() }];
-      });
-    } else if (event.type === "gateway.session.created") {
-      setBilled(15);
-    } else if (event.type === "session.usage.updated" || event.type === "session.closed") {
-      const s = event.usage?.seconds;
-      if (typeof s === "number" && Number.isFinite(s)) setBilled(Math.max(15, Math.round(s)));
-    } else if (event.type === "app.delegation.pending") {
-      setThinking(true);
-    } else if (event.type === "app.tool") {
-      const ok = typeof event["ok"] === "boolean" ? event["ok"] : undefined;
-      const label = typeof event["label"] === "string" ? event["label"] : "Tool";
-      const external = typeof event["external"] === "string" ? event["external"] : undefined;
-      setCallTools((t) => [...t.slice(-10), { id: crypto.randomUUID(), label, ...(ok !== undefined ? { ok } : {}), ...(external ? { external } : {}) }]);
-    } else if (event.type === "app.closed") {
-      setThinking(false);
-      void qc.invalidateQueries({ queryKey: ["activity"] });
-      void qc.invalidateQueries({ queryKey: ["meta-model-usage", agentId] });
-    }
-  }
-
-  const voice = useLiveVoice({
-    onEvent: onCallEvent,
-    startPayload: async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session) throw new Error("Sign in again to start a call.");
-      return { token: data.session.access_token, agentId };
-    },
-  });
-
-  function startCall() {
-    setCaptions([]);
-    setCallTools([]);
-    setThinking(false);
-    setBilled(null);
-    setCallOpen(true);
-    voice.start();
-  }
+  const call = useAgentCall(agent);
 
   const granted = useMemo(
     () =>
@@ -200,9 +148,12 @@ function AgentConsole() {
               </p>
             </div>
             {!agent.revoked && (
-              <Button onClick={startCall} disabled={voice.status === "connecting" || voice.status === "connected" || voice.status === "stopping"} className="min-h-10">
-                <Phone className="size-4" /> Call
-              </Button>
+              <div className="flex gap-2">
+                <CopyCallLink agentId={agentId} iconOnly />
+                <Button onClick={call.start} disabled={call.busy} className="min-h-10">
+                  <Phone className="size-4" /> Call
+                </Button>
+              </div>
             )}
           </header>
           <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
@@ -283,16 +234,7 @@ function AgentConsole() {
           </div>
         </aside>
       </div>
-      <LiveCall
-        agent={agent}
-        voice={voice}
-        open={callOpen}
-        onClose={() => setCallOpen(false)}
-        captions={captions}
-        tools={callTools}
-        thinking={thinking}
-        seconds={billed}
-      />
+      {call.overlay}
     </div>
   );
 }

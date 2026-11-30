@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { CopyCallLink } from "@/components/console/CopyCallLink";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowLeft, MessagesSquare } from "lucide-react";
@@ -56,6 +57,12 @@ function AgentDetail() {
           </div>
           <Button asChild size="sm" className="min-h-10"><span><MessagesSquare /> Console</span></Button>
         </Link>
+        {!agent.revoked && (
+          <div className="-mt-2 mb-4 flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground">
+            <span>Direct call link — needs your sign-in or this agent's own</span>
+            <CopyCallLink agentId={agent.id} />
+          </div>
+        )}
         <AgentCard
           agent={agent}
           secrets={secrets.map((s) => ({ id: s.id, name: s.name }))}
