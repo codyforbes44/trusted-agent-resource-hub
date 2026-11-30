@@ -9,6 +9,7 @@ export type ForwardCheck = {
   fileAccess: string;
   file: { agent_visible: boolean; size_bytes: number } | null;
   inlineBytesSoFar: number;
+  directoryScoped?: boolean;
 };
 
 export const sendsAsLink = (size: number) => size > INLINE_MAX_BYTES;
@@ -17,7 +18,7 @@ export const sendsAsLink = (size: number) => size > INLINE_MAX_BYTES;
 export function forwardRefusal(c: ForwardCheck): string | null {
   if (!c.allowFiles) return "Sending files to this server is not allowed for this agent.";
   if (c.fileAccess === "none") return "This agent has no file access.";
-  if (!c.file || !c.file.agent_visible) return "File not found.";
+  if (!c.file || (!c.directoryScoped && !c.file.agent_visible)) return "File not found.";
   if (c.file.size_bytes > MAX_FILE_BYTES) return "File is larger than 50 MB.";
   if (!sendsAsLink(c.file.size_bytes) && c.inlineBytesSoFar + c.file.size_bytes > MAX_INLINE_CALL_BYTES)
     return "Files in one call add up to more than 20 MB.";

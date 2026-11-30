@@ -1,4 +1,8 @@
 # Roadmap — mobile-first refactor
+- [x] Per-agent file ownership, account/storage isolation, and careful folder-name backfill (Snow 1; June 0; Wren 0; unassigned 0)
+- [x] Scope MCP, forwarding, voice, dashboard files and owner directory/sharing controls
+- [x] Directory tests, full 107-test suite, automatic production build, and exact backfill report
+- [ ] Agent-directory signed-in browser verification — specific owner/agent session approval unavailable; no access rules weakened for testing
 - [x] Snow-only Woody Ford Campaigns panel using the owner's existing file access
 - [x] Campaign visibility tests, full 91-test suite, and automatic production-build result
 - [ ] Snow campaign owner browser verification — blocked because owner-session approval is unavailable; requester account correctly denied owner access

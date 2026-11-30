@@ -25,7 +25,7 @@ export const snowCampaignQuery = (agentId: string, agentName: string) => queryOp
 async function fetchFiles() {
   const { data, error } = await supabase
     .from("files")
-    .select("id, name, folder, storage_path, size_bytes, mime_type, agent_visible, created_at, updated_at")
+    .select("id, name, folder, agent_id, agents(name), file_agent_shares(agent_id), storage_path, size_bytes, mime_type, agent_visible, created_at, updated_at")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;

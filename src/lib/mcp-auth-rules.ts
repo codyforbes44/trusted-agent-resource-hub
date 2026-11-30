@@ -13,7 +13,7 @@ export type AuthFailureReason =
 export type AuthFailure = { reason: AuthFailureReason; clientId: string | null; account: string | null; issuer?: string | null };
 
 /** Bump when the /mcp auth logging changes; sent as the x-hub-mcp-build header and stored in each row's detail. */
-export const MCP_BUILD_MARKER = "mcp-auth-log-v2";
+export const MCP_BUILD_MARKER = "mcp-agent-directories-v3";
 
 /** Result of checking the token signature against the auth server's published keys. */
 export type SignatureVerdict = "valid" | "invalid" | "unchecked";

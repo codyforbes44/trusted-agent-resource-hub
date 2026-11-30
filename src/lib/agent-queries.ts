@@ -32,7 +32,7 @@ export const myFilesQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("files")
-      .select("id, name, folder, storage_path, size_bytes, mime_type, created_at")
+      .select("id, name, folder, agent_id, storage_path, size_bytes, mime_type, created_at")
       .order("created_at", { ascending: false });
     if (error) throw error;
     return data;

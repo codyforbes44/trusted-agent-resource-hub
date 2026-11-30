@@ -26,9 +26,9 @@ const TEXT_MIME = /^text\/|json|xml|javascript|yaml|csv|markdown|sql/;
 export const VOICE_FILE_CHARS = 8000;
 
 /** Why a voice call may not read this file, or null. Needs file access and an agent-visible text file. */
-export function voiceFileRefusal(fileAccess: string, file: { agent_visible: boolean; mime_type: string; size_bytes: number } | null): string | null {
+export function voiceFileRefusal(fileAccess: string, file: { agent_visible: boolean; mime_type: string; size_bytes: number } | null, directoryScoped = false): string | null {
   if (fileAccess !== "read" && fileAccess !== "write") return "This agent has no file access.";
-  if (!file || !file.agent_visible) return "File not found.";
+  if (!file || (!directoryScoped && !file.agent_visible)) return "File not found.";
   if (!TEXT_MIME.test(file.mime_type)) return "Only text files can be read aloud.";
   if (file.size_bytes > 2 * 1024 * 1024) return "This file is too large to read in a call.";
   return null;

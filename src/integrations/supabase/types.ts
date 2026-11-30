@@ -213,8 +213,45 @@ export type Database = {
           },
         ]
       }
+      file_agent_shares: {
+        Row: {
+          agent_id: string
+          created_at: string
+          file_id: string
+          owner_id: string
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          file_id: string
+          owner_id: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          file_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "file_agent_shares_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "file_agent_shares_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       files: {
         Row: {
+          agent_id: string | null
           agent_visible: boolean
           created_at: string
           folder: string
@@ -227,6 +264,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          agent_id?: string | null
           agent_visible?: boolean
           created_at?: string
           folder?: string
@@ -239,6 +277,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          agent_id?: string | null
           agent_visible?: boolean
           created_at?: string
           folder?: string
@@ -250,7 +289,15 @@ export type Database = {
           storage_path?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "files_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hub_api_keys: {
         Row: {

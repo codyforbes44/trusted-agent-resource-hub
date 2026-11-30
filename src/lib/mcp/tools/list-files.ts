@@ -1,11 +1,12 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { resolveAgent, log } from "../agent";
+import { agentFileFilter } from "../../file-directory";
 
 export default defineTool({
   name: "list_files",
   title: "List files",
-  description: "List files the owner made available to agents, optionally filtered by folder or a name search.",
+  description: "List your own directory files and owner-shared files, optionally filtered by folder or name.",
   inputSchema: {
     folder: z.string().max(200).optional().describe("Only files in this folder (exact match, '' for root)."),
     search: z.string().max(200).optional().describe("Case-insensitive substring of the file name."),
@@ -19,8 +20,9 @@ export default defineTool({
     }
     let q = s.supabase
       .from("files")
-      .select("id, name, folder, size_bytes, mime_type, updated_at")
-      .eq("agent_visible", true)
+      .select("id, name, folder, agent_id, size_bytes, mime_type, updated_at")
+      .eq("owner_id", s.ownerId)
+      .or(await agentFileFilter(s.supabase, s.agent.id))
       .order("updated_at", { ascending: false })
       .limit(200);
     if (folder !== undefined) q = q.eq("folder", folder);

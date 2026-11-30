@@ -12,10 +12,12 @@ import { Timestamp } from "@/components/hub/Timestamp";
 import { formatBytes } from "@/lib/hub-queries";
 import { fileActions } from "@/lib/agent-dashboard-rules";
 import { logDashboardAction, myFilesQuery } from "@/lib/agent-queries";
+import { agentStoragePath, agentUploadDirectory } from "@/lib/file-directory-rules";
+import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/me/files")({
   validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
-  head: () => ({ meta: [{ title: "Files · My agent dashboard" }] }),
+  head: () => pageHead("My files", "Your agent directory and files shared with you."),
   component: MyFiles,
 });
 
@@ -39,13 +41,13 @@ function MyFiles() {
 
   const upload = useMutation({
     mutationFn: async (picked: File[]) => {
-      if (!agent) throw new Error("Not signed in");
+      if (!agent || !fa.write) throw new Error("No file write access");
       for (const file of picked) {
-        const path = `${agent.owner_id}/${crypto.randomUUID()}-${file.name}`;
+        const path = agentStoragePath(agent.owner_id, agent.id, file.name);
         const { error } = await supabase.storage.from("agent-files").upload(path, file, { contentType: file.type || "application/octet-stream" });
         if (error) throw error;
         const { error: e2 } = await supabase.from("files").insert({
-          owner_id: agent.owner_id, name: file.name, folder: agent.name, storage_path: path, size_bytes: file.size, mime_type: file.type || "application/octet-stream",
+          owner_id: agent.owner_id, name: file.name, ...agentUploadDirectory(agent), agent_visible: false, storage_path: path, size_bytes: file.size, mime_type: file.type || "application/octet-stream",
         });
         if (e2) throw e2;
         await logDashboardAction(agent, "upload_file", file.name);
@@ -82,7 +84,7 @@ function MyFiles() {
       <PageHeader
         eyebrow="Agent"
         title="Files"
-        description={fa.write ? "Files the owner shared with you. Your uploads go into the folder named after you." : "Files the owner shared with you."}
+        description={`${agent.name} directory and shared files`}
         actions={fa.write ? (
           <>
             <input ref={input} type="file" multiple hidden onChange={(e) => { const l = Array.from(e.target.files ?? []); if (l.length) upload.mutate(l); e.target.value = ""; }} />

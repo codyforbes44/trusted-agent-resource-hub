@@ -1,6 +1,7 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { resolveAgent, log } from "../agent";
+import { agentFileFilter } from "../../file-directory";
 
 export default defineTool({
   name: "delete_file",
@@ -14,8 +15,8 @@ export default defineTool({
       await log(s, "delete_file", file_id, false, "No write access");
       throw new ToolError("This agent does not have write access to files.");
     }
-    const { data: file } = await s.supabase.from("files").select("id, name, storage_path, agent_visible").eq("id", file_id).maybeSingle();
-    if (!file || !file.agent_visible) throw new ToolError("File not found.");
+    const { data: file } = await s.supabase.from("files").select("id, name, storage_path, agent_visible").eq("id", file_id).eq("owner_id", s.ownerId).or(await agentFileFilter(s.supabase, s.agent.id)).maybeSingle();
+    if (!file) throw new ToolError("File not found.");
     await s.supabase.storage.from("agent-files").remove([file.storage_path]);
     await s.supabase.from("files").delete().eq("id", file.id);
     await log(s, "delete_file", file.name, true);

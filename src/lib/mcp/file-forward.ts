@@ -1,6 +1,8 @@
 import { ToolError } from "@lovable.dev/mcp-js";
 import { log, type AgentSession } from "./agent";
 import { forwardRefusal, sendsAsLink, LINK_TTL_SECONDS, saveRefusal } from "./file-forward-rules";
+import { agentFileFilter } from "../file-directory";
+import { agentStoragePath, agentUploadDirectory } from "../file-directory-rules";
 
 const isText = (mime: string) => mime.startsWith("text/") || /json|xml|javascript|yaml|csv|markdown|sql/.test(mime);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,9 +18,9 @@ export async function injectFiles(
   const out = { ...args };
   let bytes = 0;
   for (const f of files) {
-    const q = s.supabase.from("files").select("id, name, storage_path, mime_type, size_bytes, agent_visible");
+    const q = s.supabase.from("files").select("id, name, storage_path, mime_type, size_bytes, agent_visible").eq("owner_id", s.ownerId).or(await agentFileFilter(s.supabase, s.agent.id));
     const { data: file } = await (UUID.test(f.file) ? q.eq("id", f.file) : q.eq("name", f.file)).limit(1).maybeSingle();
-    const refusal = forwardRefusal({ allowFiles, fileAccess: s.agent.file_access, file, inlineBytesSoFar: bytes });
+    const refusal = forwardRefusal({ allowFiles, fileAccess: s.agent.file_access, file, directoryScoped: true, inlineBytesSoFar: bytes });
     if (refusal || !file) {
       await log(s, "send_file", `${resource} ← ${f.file}`, false, refusal ?? "File not found.");
       throw new ToolError(`${refusal} (${f.file})`);
@@ -64,12 +66,13 @@ export async function saveResult(s: AgentSession, resource: string, name: string
   }
   const body = new TextEncoder().encode(text);
   const mime = /\.json$/i.test(name) ? "application/json" : /\.md$/i.test(name) ? "text/markdown" : "text/plain";
-  const path = `${s.ownerId}/${crypto.randomUUID()}-${name}`;
+  const directory = agentUploadDirectory(s.agent, folder);
+  const path = agentStoragePath(s.ownerId, s.agent.id, name);
   const { error: upErr } = await s.supabase.storage.from("agent-files").upload(path, body, { contentType: mime });
   if (upErr) throw new ToolError("Could not save the result.");
   const { data: row, error } = await s.supabase
     .from("files")
-    .insert({ owner_id: s.ownerId, name, folder: folder ?? "", storage_path: path, size_bytes: body.byteLength, mime_type: mime })
+    .insert({ owner_id: s.ownerId, name, ...directory, agent_visible: false, storage_path: path, size_bytes: body.byteLength, mime_type: mime })
     .select("id")
     .single();
   if (error || !row) throw new ToolError("Could not save the result.");

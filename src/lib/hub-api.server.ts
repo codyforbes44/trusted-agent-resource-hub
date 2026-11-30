@@ -7,6 +7,7 @@ import { sha256Hex } from "./remote-rules";
 import { HUB_KEY_RATE_PER_MINUTE, hubKeyRefusal, looksLikeHubKey, type HubApiAction } from "./hub-api-rules";
 import { isProtectedSecret } from "./secret-rules";
 import { wrapUntrustedExternalContent } from "./remote-content";
+import { agentStoragePath, agentUploadDirectory } from "./file-directory-rules";
 
 export class HubApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -52,7 +53,7 @@ export async function runHubAction(k: KeyCtx, action: HubApiAction, args: unknow
       await log(k, action, null, true);
       return { key: k.name, access: "full", expires_at: k.expires_at };
     case "list_files": {
-      const { data } = await supabaseAdmin.from("files").select("id, name, folder, mime_type, size_bytes, agent_visible, updated_at").eq("owner_id", owner).order("updated_at", { ascending: false }).limit(500);
+      const { data } = await supabaseAdmin.from("files").select("id, name, folder, agent_id, mime_type, size_bytes, agent_visible, updated_at").eq("owner_id", owner).order("updated_at", { ascending: false }).limit(500);
       await log(k, action, null, true, `${data?.length ?? 0} files`);
       return { files: data ?? [] };
     }
@@ -74,17 +75,21 @@ export async function runHubAction(k: KeyCtx, action: HubApiAction, args: unknow
         name: z.string().min(1).max(200).regex(/^[^/\\]+$/), content: z.string().max(2_800_000),
         encoding: z.enum(["text", "base64"]).optional(), mime_type: z.string().max(100).optional(), folder: z.string().max(200).optional(),
         agent_visible: z.boolean().optional(),
+        agent_id: z.string().uuid().optional(),
       }).parse(args);
       let body: Uint8Array;
       if (a.encoding === "base64") { const bin = atob(a.content); body = Uint8Array.from(bin, (c) => c.charCodeAt(0)); }
       else body = new TextEncoder().encode(a.content);
       if (body.byteLength > MAX_FILE) throw new HubApiError(413, "Files sent through the API are limited to 2 MB.");
       const mime = a.mime_type ?? (a.encoding === "base64" ? "application/octet-stream" : "text/plain");
-      const path = `${owner}/${crypto.randomUUID()}-${a.name}`;
+      const { data: agent } = a.agent_id ? await supabaseAdmin.from("agents").select("id, name").eq("owner_id", owner).eq("id", a.agent_id).maybeSingle() : { data: null };
+      if (a.agent_id && !agent) throw new HubApiError(404, "Agent not found.");
+      const directory = agent ? agentUploadDirectory(agent, a.folder) : { agent_id: null, folder: a.folder ?? "" };
+      const path = agent ? agentStoragePath(owner, agent.id, a.name) : `${owner}/${crypto.randomUUID()}-${a.name}`;
       const { error: upErr } = await supabaseAdmin.storage.from("agent-files").upload(path, body, { contentType: mime });
       if (upErr) throw new HubApiError(502, "Upload failed.");
       const { data: row, error } = await supabaseAdmin.from("files")
-        .insert({ owner_id: owner, name: a.name, folder: a.folder ?? "", storage_path: path, size_bytes: body.byteLength, mime_type: mime, agent_visible: a.agent_visible ?? false })
+        .insert({ owner_id: owner, name: a.name, ...directory, storage_path: path, size_bytes: body.byteLength, mime_type: mime, agent_visible: a.agent_visible ?? false })
         .select("id").single();
       if (error || !row) throw new HubApiError(500, "Could not save file record.");
       await log(k, action, a.name, true, `${body.byteLength} B`);

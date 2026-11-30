@@ -1,6 +1,7 @@
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { resolveAgent, log } from "../agent";
+import { agentFileFilter } from "../../file-directory";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const isText = (mime: string) => mime.startsWith("text/") || /json|xml|javascript|yaml|csv|markdown|sql/.test(mime);
@@ -18,8 +19,10 @@ export default defineTool({
       .from("files")
       .select("id, name, storage_path, mime_type, size_bytes, agent_visible")
       .eq("id", file_id)
+      .eq("owner_id", s.ownerId)
+      .or(await agentFileFilter(s.supabase, s.agent.id))
       .maybeSingle();
-    if (!file || !file.agent_visible) {
+    if (!file) {
       await log(s, "read_file", file_id, false, "Not found or hidden");
       throw new ToolError("File not found.");
     }

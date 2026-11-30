@@ -4,9 +4,12 @@ import { useMemo, useRef, useState } from "react";
 import { LoadMore } from "@/components/hub/blocks";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
-import { Eye, FileStack, FileText, Folder, Image as ImageIcon, Loader2, MoreHorizontal, Pencil, Search, Trash2, Upload } from "lucide-react";
+import { Eye, FileStack, FileText, Folder, Image as ImageIcon, Loader2, MoreHorizontal, Pencil, Search, Share2, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { filesQuery, formatBytes, type FileRow } from "@/lib/hub-queries";
+import { agentsQuery, filesQuery, formatBytes, type FileRow } from "@/lib/hub-queries";
+import { agentStoragePath, agentUploadDirectory } from "@/lib/file-directory-rules";
+import { FileSharingDialog } from "@/components/hub/FileSharingDialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { pageHead } from "@/lib/head";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { PageHeader, EmptyState } from "@/components/hub/AppShell";
@@ -20,26 +23,30 @@ import { cn } from "@/lib/utils";
 import { mergeSearch } from "@/lib/search";
 
 export const Route = createFileRoute("/_authenticated/files")({
-  validateSearch: (s: Record<string, unknown>): { q?: string; folder?: string } => {
-    const out: { q?: string; folder?: string } = {};
+  validateSearch: (s: Record<string, unknown>): { q?: string; folder?: string; directory?: string } => {
+    const out: { q?: string; folder?: string; directory?: string } = {};
     if (typeof s["q"] === "string") out.q = s["q"];
     if (typeof s["folder"] === "string") out.folder = s["folder"];
+    if (typeof s["directory"] === "string") out.directory = s["directory"];
     return out;
   },
   head: () => pageHead("Files", "Upload and control which files your agents can read."),
-  loader: ({ context }) => context.queryClient.ensureQueryData(filesQuery),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(filesQuery), context.queryClient.ensureQueryData(agentsQuery)]),
   component: FilesPage,
 });
 
 
 function FilesPage() {
   const { data: files } = useSuspenseQuery(filesQuery);
-  const { q, folder } = Route.useSearch();
+  const { data: agents } = useSuspenseQuery(agentsQuery);
+  const { q, folder, directory } = Route.useSearch();
   const navigate = Route.useNavigate();
   const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [uploadFolder, setUploadFolder] = useState("");
+  const [uploadAgentId, setUploadAgentId] = useState("unassigned");
+  const [sharingId, setSharingId] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ file: FileRow; url: string; text?: string } | null>(null);
   const [renaming, setRenaming] = useState<FileRow | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -48,7 +55,7 @@ function FilesPage() {
 
   const folders = useMemo(() => Array.from(new Set(files.map((f) => f.folder).filter(Boolean))).sort(), [files]);
   const visible = files.filter(
-    (f) => (folder === undefined || f.folder === folder) && (!q || f.name.toLowerCase().includes(q.toLowerCase())),
+    (f) => (directory === undefined || (directory === "unassigned" ? f.agent_id === null : f.agent_id === directory)) && (folder === undefined || f.folder === folder) && (!q || f.name.toLowerCase().includes(q.toLowerCase())),
   );
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["files"] });
@@ -57,14 +64,15 @@ function FilesPage() {
     mutationFn: async (list: File[]) => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("Not signed in");
+      const targetAgent = agents.find((a) => a.id === uploadAgentId);
       for (const file of list) {
-        const path = `${u.user.id}/${crypto.randomUUID()}-${file.name}`;
+        const path = targetAgent ? agentStoragePath(u.user.id, targetAgent.id, file.name) : `${u.user.id}/${crypto.randomUUID()}-${file.name}`;
         const { error } = await supabase.storage.from("agent-files").upload(path, file, { contentType: file.type || "application/octet-stream" });
         if (error) throw error;
         const { error: e2 } = await supabase.from("files").insert({
           owner_id: u.user.id,
           name: file.name,
-          folder: uploadFolder.trim(),
+          ...(targetAgent ? agentUploadDirectory(targetAgent, uploadFolder || undefined) : { agent_id: null, folder: uploadFolder.trim() }),
           storage_path: path,
           size_bytes: file.size,
           mime_type: file.type || "application/octet-stream",
@@ -131,7 +139,7 @@ function FilesPage() {
       runWebMCPTool("list_visible_files", () =>
         visible.length === 0
           ? "No files shown."
-          : visible.map((f) => `${f.id}: ${f.folder ? f.folder + "/" : ""}${f.name} (${formatBytes(f.size_bytes)}, agents ${f.agent_visible ? "can" : "cannot"} access)`).join("\n"),
+          : visible.map((f) => `${f.id}: ${f.folder ? f.folder + "/" : ""}${f.name} (${formatBytes(f.size_bytes)}, directory: ${f.agents?.name ?? "Owner / unassigned"})`).join("\n"),
       ),
   });
 
@@ -163,7 +171,7 @@ function FilesPage() {
       <PageHeader
         eyebrow="Resources"
         title="Files"
-        description="Everything here can be read by agents with file access, unless you switch it off per file."
+        description="Agent directories and owner files"
         actions={
           <Button className="min-h-10 w-full sm:w-auto" onClick={() => inputRef.current?.click()} disabled={upload.isPending}>
             {upload.isPending ? <Loader2 className="animate-spin" /> : <Upload />} Upload
@@ -195,7 +203,7 @@ function FilesPage() {
           if (list.length) upload.mutate(list);
         }}
         className={cn(
-          "mb-6 grid grid-cols-1 items-center gap-3 rounded-lg border border-dashed p-3 transition-colors md:grid-cols-[minmax(0,1fr)_220px] md:p-5",
+          "mb-6 grid grid-cols-1 items-center gap-3 rounded-lg border border-dashed p-3 transition-colors md:grid-cols-[minmax(0,1fr)_200px_200px] md:p-5",
           drag ? "border-primary bg-primary/5" : "bg-card/40",
         )}
       >
@@ -203,9 +211,26 @@ function FilesPage() {
           <Upload className="size-5 shrink-0" />
           <span>Drop files here to upload{uploadFolder.trim() ? <> into <span className="font-mono text-foreground">{uploadFolder.trim()}</span></> : null}.</span>
         </div>
-        <Input aria-label="Upload into folder" className="h-10" placeholder="Upload into folder (optional)" value={uploadFolder} onChange={(e) => setUploadFolder(e.target.value)} />
+        <Select value={uploadAgentId} onValueChange={setUploadAgentId}>
+          <SelectTrigger className="h-10" aria-label="Upload directory"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="unassigned">Owner / unassigned</SelectItem>
+            {agents.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Input aria-label="Upload into folder" className="h-10" placeholder="Subfolder (optional)" value={uploadFolder} onChange={(e) => setUploadFolder(e.target.value)} />
       </div>
 
+      <div className="mb-4">
+        <Select value={directory ?? "all"} onValueChange={(value) => navigate({ to: ".", search: (prev) => mergeSearch(prev, { directory: value === "all" ? undefined : value }), replace: true })}>
+          <SelectTrigger aria-label="Filter by agent directory" className="h-10 sm:w-64"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All directories</SelectItem>
+            <SelectItem value="unassigned">Owner / unassigned</SelectItem>
+            {agents.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
       <div className="mb-4 space-y-2 sm:flex sm:items-center sm:gap-2 sm:space-y-0">
         <div className="relative w-full shrink-0 sm:w-64">
           <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -242,13 +267,15 @@ function FilesPage() {
                 <p className="truncate font-mono text-[11px] text-muted-foreground">
                   {f.folder ? `${f.folder}/ · ` : ""}{formatBytes(f.size_bytes)} · {f.mime_type}
                 </p>
+                <p className="truncate text-xs text-muted-foreground">{f.agents?.name ?? "Owner / unassigned"}{f.agent_id ? " directory" : ""}</p>
               </button>
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className={cn("w-16 text-right font-mono text-[10px]", f.agent_visible && "text-primary")}>{f.agent_visible ? "Agents on" : "Agents off"}</span>
+                <span className={cn("w-16 text-right font-mono text-[10px]", !f.agent_id && f.agent_visible && "text-primary")}>{f.agent_id ? "Private" : f.agent_visible ? "Shared all" : "Owner only"}</span>
                 <Switch
                   checked={f.agent_visible}
+                  disabled={f.agent_id !== null}
                   onCheckedChange={(v) => update.mutate({ id: f.id, patch: { agent_visible: v } })}
-                  aria-label={`Agents can access ${f.name}`}
+                  aria-label={`Share unassigned file ${f.name} with all agents`}
                 />
               </label>
               <DropdownMenu>
@@ -257,6 +284,7 @@ function FilesPage() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => openPreview(f)}><Eye /> Preview</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setSharingId(f.id)}><Share2 /> Share with agents</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => { setRenaming(f); setRenameValue(f.name); }}><Pencil /> Rename</DropdownMenuItem>
                   <DropdownMenuItem className="text-destructive" onSelect={() => setDeleting(f)}><Trash2 /> Delete</DropdownMenuItem>
                 </DropdownMenuContent>
@@ -267,6 +295,7 @@ function FilesPage() {
       )}
       {visible.length > 0 && <LoadMore shown={Math.min(limit, visible.length)} total={visible.length} onMore={() => setLimit((l) => l + 50)} />}
 
+      <FileSharingDialog file={files.find((f) => f.id === sharingId) ?? null} agents={agents} onClose={() => setSharingId(null)} />
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-w-3xl">
           <DialogHeader><DialogTitle className="truncate">{preview?.file.name}</DialogTitle></DialogHeader>

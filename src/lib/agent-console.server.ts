@@ -5,6 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { remoteToolRefusal } from "./agent-dashboard-rules";
 import { metaRefusal } from "./meta-model-rules";
 import { consoleAgentRefusal } from "./console-rules";
+import { agentFileFilter } from "./file-directory";
 
 export type Sb = SupabaseClient<Database>;
 export type ConsoleAgent = {
@@ -128,7 +129,8 @@ export async function runConsoleListFiles(sb: Sb, agent: ConsoleAgent): Promise<
   const { data } = await sb
     .from("files")
     .select("id, name, folder, mime_type, size_bytes")
-    .eq("agent_visible", true)
+    .eq("owner_id", agent.owner_id)
+    .or(await agentFileFilter(sb, agent.id))
     .order("updated_at", { ascending: false })
     .limit(100);
   const files = data ?? [];
@@ -140,10 +142,10 @@ export async function runConsoleListFiles(sb: Sb, agent: ConsoleAgent): Promise<
 export async function runConsoleReadFile(sb: Sb, agent: ConsoleAgent, file: string): Promise<ConsoleResult> {
   const { voiceFileRefusal, VOICE_FILE_CHARS } = await import("./voice-rules");
   const isId = /^[0-9a-f-]{36}$/i.test(file);
-  const q = sb.from("files").select("id, name, storage_path, mime_type, size_bytes, agent_visible").eq("agent_visible", true);
+  const q = sb.from("files").select("id, name, storage_path, mime_type, size_bytes, agent_visible").eq("owner_id", agent.owner_id).or(await agentFileFilter(sb, agent.id));
   const { data: rows } = await (isId ? q.eq("id", file) : q.eq("name", file)).limit(1);
   const row = rows?.[0] ?? null;
-  const refusal = voiceFileRefusal(agent.file_access, row);
+  const refusal = voiceFileRefusal(agent.file_access, row, true);
   if (refusal || !row) {
     await logConsole(sb, agent, "read_file", file, false, refusal ?? "Not found");
     return { ok: false, text: refusal ?? "File not found." };
