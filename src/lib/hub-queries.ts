@@ -1,6 +1,26 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { META_MODEL_ACTIVITY_TOOLS, utcDayStart } from "@/lib/meta-model-rules";
+import { loadSnowCampaign, SNOW_CAMPAIGN_FILE } from "@/lib/snow-campaign";
+
+export const snowCampaignQuery = (agentId: string, agentName: string) => queryOptions({
+  queryKey: ["files", "snow-campaign", agentId, agentName],
+  queryFn: () => loadSnowCampaign(agentName, async () => {
+    const { data, error } = await supabase.from("files")
+      .select("id, name, folder, storage_path")
+      .eq("id", SNOW_CAMPAIGN_FILE.id)
+      .eq("folder", SNOW_CAMPAIGN_FILE.folder)
+      .eq("name", SNOW_CAMPAIGN_FILE.name)
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  }, async (storagePath) => {
+    const { data, error } = await supabase.storage.from("agent-files").createSignedUrl(storagePath, 300);
+    if (error || !data) return null;
+    const response = await fetch(data.signedUrl);
+    return response.ok ? response.text() : null;
+  }),
+});
 
 async function fetchFiles() {
   const { data, error } = await supabase

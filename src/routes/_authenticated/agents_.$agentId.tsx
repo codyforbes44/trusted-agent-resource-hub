@@ -5,7 +5,10 @@ import { useState } from "react";
 import { ArrowLeft, MessagesSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AgentAvatar } from "@/components/hub/AgentAvatar";
-import { agentsQuery, remoteServersQuery, secretsQuery } from "@/lib/hub-queries";
+import { agentsQuery, remoteServersQuery, secretsQuery, snowCampaignQuery } from "@/lib/hub-queries";
+import { isSnowAgent } from "@/lib/snow-campaign";
+import { MarkdownContent } from "@/components/hub/MarkdownContent";
+import { Section } from "@/components/hub/blocks";
 import { pageHead } from "@/lib/head";
 import { AgentCard, useAgentActions } from "@/components/hub/AgentEditor";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -19,6 +22,9 @@ export const Route = createFileRoute("/_authenticated/agents_/$agentId")({
     ]);
     const agent = agents.find((a) => a.id === params.agentId);
     if (!agent) throw notFound();
+    if (isSnowAgent(agent.name)) {
+      await context.queryClient.ensureQueryData(snowCampaignQuery(agent.id, agent.name));
+    }
     return { name: agent.name };
   },
   head: ({ loaderData }) => pageHead(loaderData ? `${loaderData.name} · Agents` : "Agent", "Permissions for one agent."),
@@ -74,6 +80,7 @@ function AgentDetail() {
           onRemoteInstructions={(serverId, on) => a.remoteInstr.mutate({ agentId: agent.id, serverId, on })}
           onDelete={() => setDeleting(true)}
         />
+        {isSnowAgent(agent.name) && <SnowCampaignPanel agentId={agent.id} agentName={agent.name} />}
       </div>
       <AlertDialog open={deleting} onOpenChange={setDeleting}>
         <AlertDialogContent>
@@ -90,5 +97,15 @@ function AgentDetail() {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+function SnowCampaignPanel({ agentId, agentName }: { agentId: string; agentName: string }) {
+  const { data: markdown } = useSuspenseQuery(snowCampaignQuery(agentId, agentName));
+  if (!markdown) return null;
+  return (
+    <Section title="Woody Ford Campaigns" className="mt-4">
+      <MarkdownContent>{markdown}</MarkdownContent>
+    </Section>
   );
 }

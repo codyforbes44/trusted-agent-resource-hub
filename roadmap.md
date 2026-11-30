@@ -1,4 +1,7 @@
 # Roadmap — mobile-first refactor
+- [x] Snow-only Woody Ford Campaigns panel using the owner's existing file access
+- [x] Campaign visibility tests, full 91-test suite, and automatic production-build result
+- [ ] Snow campaign owner browser verification — blocked because owner-session approval is unavailable; requester account correctly denied owner access
 - [x] Shared shell (phone bottom bar + More sheet, tablet rail, desktop sidebar)
 - [x] Shared building blocks (Section, ListRow, ConfirmButton, CopyButton, ResponsiveDialog, LoadMore)
 - [x] Agent pages as real routes under /me
