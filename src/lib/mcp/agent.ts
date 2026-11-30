@@ -28,7 +28,7 @@ export async function resolveAgent(ctx: ToolContext) {
   if (!agent) {
     const { data: created, error } = await supabase
       .from("agents")
-      .insert({ owner_id: userId, client_id: clientId, name: `Agent ${clientId.slice(0, 8)}`, last_seen_at: new Date().toISOString(), ...newAgentMetaModelDefaults() })
+      .insert({ owner_id: userId, client_id: clientId, name: `Agent ${clientId.slice(0, 8)}`, file_access: "none", last_seen_at: new Date().toISOString(), ...newAgentMetaModelDefaults() })
       .select("id, name, client_id, file_access, revoked, created_at")
       .single();
     if (error || !created) throw new ToolError("Could not register this agent.");

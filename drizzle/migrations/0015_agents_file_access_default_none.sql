@@ -1,0 +1,1 @@
+ALTER TABLE public.agents ALTER COLUMN file_access SET DEFAULT 'none';
