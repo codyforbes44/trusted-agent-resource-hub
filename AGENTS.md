@@ -53,6 +53,6 @@ use the editor.
 - `remote_servers` credential columns aren't granted to `authenticated`; server code loads them via `withCreds()` after a user-scoped read proves access. Why: no signed-in user reads credentials.
 - Owner console (`agent-console.functions.ts`) acts for one agent with its grants/caps, logs `console: <action>`. Why: never more than the agent may do.
 - Live voice (`/api/live`, `live-relay.server.ts`): `voiceCallRefusal` (owner, or agent's own account, non-revoked) before a paid session; tools reuse `agent-console.server.ts`. Avatars `public/videos/<avatar_key>*`. Why: voice never exceeds grants.
-- Hub API keys: full owner access via `POST /api/public/hub` (`hub-api.server.ts`), not `/mcp` (SDK is OAuth-only); hashes only, protected secrets denied, rate-limited, logged `api key: <name>`; a key's `agent_id` gets `last_seen_at` bumped per call. Why: OAuth-less scripts.
+- Hub API keys: owner access via `POST /api/public/hub` (`hub-api.server.ts`); hashes only, protected secrets denied, rate-limited, logged; linked `agent_id` gets `last_seen_at`. Why: OAuth-less scripts.
 - REST services: `remote_servers.kind='rest'`; agents use `call_external_api`, gated by `allowed_methods` (null = all), pinned by `buildExternalUrl`. Why: one grant path.
 - Island game: public GETs and `/game/panel` check a hashed game code (`k=`) in `game_settings`; visitors only write guestbook/Ask Leila. Why: the game holds no key.
