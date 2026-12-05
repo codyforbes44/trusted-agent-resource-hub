@@ -22,10 +22,12 @@ import { Route as AuthenticatedConnectRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedConversationsRouteImport } from './routes/_authenticated/conversations'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedFilesRouteImport } from './routes/_authenticated/files'
+import { Route as AuthenticatedGameRouteImport } from './routes/_authenticated/game'
 import { Route as AuthenticatedRemoteServersRouteImport } from './routes/_authenticated/remote-servers'
 import { Route as AuthenticatedSecretsRouteImport } from './routes/_authenticated/secrets'
 import { Route as AuthenticatedZapierRouteImport } from './routes/_authenticated/zapier'
 import { Route as CallAgentIdRouteImport } from './routes/call.$agentId'
+import { Route as GamePanelRouteImport } from './routes/game.panel'
 import { Route as MeIndexRouteImport } from './routes/me/index'
 import { Route as MeActivityRouteImport } from './routes/me/activity'
 import { Route as MeConnectRouteImport } from './routes/me/connect'
@@ -35,7 +37,11 @@ import { Route as MeToolsRouteImport } from './routes/me/tools'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedAgentsAgentIdRouteImport } from './routes/_authenticated/agents_.$agentId'
 import { Route as ApiPublicHubRouteImport } from './routes/api/public/hub'
+import { Route as GamePanelCheckRouteImport } from './routes/game.panel_.check'
 import { Route as AuthenticatedAgentsAgentIdConsoleRouteImport } from './routes/_authenticated/agents_.$agentId_.console'
+import { Route as ApiPublicGameInteractionRouteImport } from './routes/api/public/game/interaction'
+import { Route as ApiPublicGameMomentRouteImport } from './routes/api/public/game/moment'
+import { Route as ApiPublicGameRepliesRouteImport } from './routes/api/public/game/replies'
 import { Route as ApiPublicInboxServerIdRouteImport } from './routes/api/public/inbox/$serverId'
 import { Route as ApiPublicRemoteOauthCallbackRouteImport } from './routes/api/public/remote-oauth/callback'
 
@@ -105,6 +111,11 @@ const AuthenticatedFilesRoute = AuthenticatedFilesRouteImport.update({
   path: '/files',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGameRoute = AuthenticatedGameRouteImport.update({
+  id: '/game',
+  path: '/game',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedRemoteServersRoute =
   AuthenticatedRemoteServersRouteImport.update({
     id: '/remote-servers',
@@ -124,6 +135,11 @@ const AuthenticatedZapierRoute = AuthenticatedZapierRouteImport.update({
 const CallAgentIdRoute = CallAgentIdRouteImport.update({
   id: '/call/$agentId',
   path: '/call/$agentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamePanelRoute = GamePanelRouteImport.update({
+  id: '/game/panel',
+  path: '/game/panel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MeIndexRoute = MeIndexRouteImport.update({
@@ -172,12 +188,33 @@ const ApiPublicHubRoute = ApiPublicHubRouteImport.update({
   path: '/api/public/hub',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamePanelCheckRoute = GamePanelCheckRouteImport.update({
+  id: '/game/panel_/check',
+  path: '/game/panel/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAgentsAgentIdConsoleRoute =
   AuthenticatedAgentsAgentIdConsoleRouteImport.update({
     id: '/agents_/$agentId_/console',
     path: '/agents/$agentId/console',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicGameInteractionRoute =
+  ApiPublicGameInteractionRouteImport.update({
+    id: '/api/public/game/interaction',
+    path: '/api/public/game/interaction',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicGameMomentRoute = ApiPublicGameMomentRouteImport.update({
+  id: '/api/public/game/moment',
+  path: '/api/public/game/moment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGameRepliesRoute = ApiPublicGameRepliesRouteImport.update({
+  id: '/api/public/game/replies',
+  path: '/api/public/game/replies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicInboxServerIdRoute = ApiPublicInboxServerIdRouteImport.update({
   id: '/api/public/inbox/$serverId',
   path: '/api/public/inbox/$serverId',
@@ -203,10 +240,12 @@ export interface FileRoutesByFullPath {
   '/conversations': typeof AuthenticatedConversationsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/files': typeof AuthenticatedFilesRoute
+  '/game': typeof AuthenticatedGameRoute
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/zapier': typeof AuthenticatedZapierRoute
   '/call/$agentId': typeof CallAgentIdRoute
+  '/game/panel': typeof GamePanelRoute
   '/me/activity': typeof MeActivityRoute
   '/me/connect': typeof MeConnectRoute
   '/me/files': typeof MeFilesRoute
@@ -216,7 +255,11 @@ export interface FileRoutesByFullPath {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
   '/api/public/hub': typeof ApiPublicHubRoute
+  '/game/panel/check': typeof GamePanelCheckRoute
   '/agents/$agentId/console': typeof AuthenticatedAgentsAgentIdConsoleRoute
+  '/api/public/game/interaction': typeof ApiPublicGameInteractionRoute
+  '/api/public/game/moment': typeof ApiPublicGameMomentRoute
+  '/api/public/game/replies': typeof ApiPublicGameRepliesRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -232,10 +275,12 @@ export interface FileRoutesByTo {
   '/conversations': typeof AuthenticatedConversationsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/files': typeof AuthenticatedFilesRoute
+  '/game': typeof AuthenticatedGameRoute
   '/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/secrets': typeof AuthenticatedSecretsRoute
   '/zapier': typeof AuthenticatedZapierRoute
   '/call/$agentId': typeof CallAgentIdRoute
+  '/game/panel': typeof GamePanelRoute
   '/me/activity': typeof MeActivityRoute
   '/me/connect': typeof MeConnectRoute
   '/me/files': typeof MeFilesRoute
@@ -245,7 +290,11 @@ export interface FileRoutesByTo {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/agents/$agentId': typeof AuthenticatedAgentsAgentIdRoute
   '/api/public/hub': typeof ApiPublicHubRoute
+  '/game/panel/check': typeof GamePanelCheckRoute
   '/agents/$agentId/console': typeof AuthenticatedAgentsAgentIdConsoleRoute
+  '/api/public/game/interaction': typeof ApiPublicGameInteractionRoute
+  '/api/public/game/moment': typeof ApiPublicGameMomentRoute
+  '/api/public/game/replies': typeof ApiPublicGameRepliesRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -264,10 +313,12 @@ export interface FileRoutesById {
   '/_authenticated/conversations': typeof AuthenticatedConversationsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/files': typeof AuthenticatedFilesRoute
+  '/_authenticated/game': typeof AuthenticatedGameRoute
   '/_authenticated/remote-servers': typeof AuthenticatedRemoteServersRoute
   '/_authenticated/secrets': typeof AuthenticatedSecretsRoute
   '/_authenticated/zapier': typeof AuthenticatedZapierRoute
   '/call/$agentId': typeof CallAgentIdRoute
+  '/game/panel': typeof GamePanelRoute
   '/me/activity': typeof MeActivityRoute
   '/me/connect': typeof MeConnectRoute
   '/me/files': typeof MeFilesRoute
@@ -277,7 +328,11 @@ export interface FileRoutesById {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/agents_/$agentId': typeof AuthenticatedAgentsAgentIdRoute
   '/api/public/hub': typeof ApiPublicHubRoute
+  '/game/panel_/check': typeof GamePanelCheckRoute
   '/_authenticated/agents_/$agentId_/console': typeof AuthenticatedAgentsAgentIdConsoleRoute
+  '/api/public/game/interaction': typeof ApiPublicGameInteractionRoute
+  '/api/public/game/moment': typeof ApiPublicGameMomentRoute
+  '/api/public/game/replies': typeof ApiPublicGameRepliesRoute
   '/api/public/inbox/$serverId': typeof ApiPublicInboxServerIdRoute
   '/api/public/remote-oauth/callback': typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -296,10 +351,12 @@ export interface FileRouteTypes {
     | '/conversations'
     | '/dashboard'
     | '/files'
+    | '/game'
     | '/remote-servers'
     | '/secrets'
     | '/zapier'
     | '/call/$agentId'
+    | '/game/panel'
     | '/me/activity'
     | '/me/connect'
     | '/me/files'
@@ -309,7 +366,11 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/agents/$agentId'
     | '/api/public/hub'
+    | '/game/panel/check'
     | '/agents/$agentId/console'
+    | '/api/public/game/interaction'
+    | '/api/public/game/moment'
+    | '/api/public/game/replies'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
   fileRoutesByTo: FileRoutesByTo
@@ -325,10 +386,12 @@ export interface FileRouteTypes {
     | '/conversations'
     | '/dashboard'
     | '/files'
+    | '/game'
     | '/remote-servers'
     | '/secrets'
     | '/zapier'
     | '/call/$agentId'
+    | '/game/panel'
     | '/me/activity'
     | '/me/connect'
     | '/me/files'
@@ -338,7 +401,11 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/agents/$agentId'
     | '/api/public/hub'
+    | '/game/panel/check'
     | '/agents/$agentId/console'
+    | '/api/public/game/interaction'
+    | '/api/public/game/moment'
+    | '/api/public/game/replies'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
   id:
@@ -356,10 +423,12 @@ export interface FileRouteTypes {
     | '/_authenticated/conversations'
     | '/_authenticated/dashboard'
     | '/_authenticated/files'
+    | '/_authenticated/game'
     | '/_authenticated/remote-servers'
     | '/_authenticated/secrets'
     | '/_authenticated/zapier'
     | '/call/$agentId'
+    | '/game/panel'
     | '/me/activity'
     | '/me/connect'
     | '/me/files'
@@ -369,7 +438,11 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/_authenticated/agents_/$agentId'
     | '/api/public/hub'
+    | '/game/panel_/check'
     | '/_authenticated/agents_/$agentId_/console'
+    | '/api/public/game/interaction'
+    | '/api/public/game/moment'
+    | '/api/public/game/replies'
     | '/api/public/inbox/$serverId'
     | '/api/public/remote-oauth/callback'
   fileRoutesById: FileRoutesById
@@ -382,8 +455,13 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   CallAgentIdRoute: typeof CallAgentIdRoute
+  GamePanelRoute: typeof GamePanelRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicHubRoute: typeof ApiPublicHubRoute
+  GamePanelCheckRoute: typeof GamePanelCheckRoute
+  ApiPublicGameInteractionRoute: typeof ApiPublicGameInteractionRoute
+  ApiPublicGameMomentRoute: typeof ApiPublicGameMomentRoute
+  ApiPublicGameRepliesRoute: typeof ApiPublicGameRepliesRoute
   ApiPublicInboxServerIdRoute: typeof ApiPublicInboxServerIdRoute
   ApiPublicRemoteOauthCallbackRoute: typeof ApiPublicRemoteOauthCallbackRoute
 }
@@ -481,6 +559,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFilesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/game': {
+      id: '/_authenticated/game'
+      path: '/game'
+      fullPath: '/game'
+      preLoaderRoute: typeof AuthenticatedGameRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/remote-servers': {
       id: '/_authenticated/remote-servers'
       path: '/remote-servers'
@@ -507,6 +592,13 @@ declare module '@tanstack/react-router' {
       path: '/call/$agentId'
       fullPath: '/call/$agentId'
       preLoaderRoute: typeof CallAgentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/game/panel': {
+      id: '/game/panel'
+      path: '/game/panel'
+      fullPath: '/game/panel'
+      preLoaderRoute: typeof GamePanelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/me/': {
@@ -572,12 +664,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHubRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/game/panel_/check': {
+      id: '/game/panel_/check'
+      path: '/game/panel/check'
+      fullPath: '/game/panel/check'
+      preLoaderRoute: typeof GamePanelCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/agents_/$agentId_/console': {
       id: '/_authenticated/agents_/$agentId_/console'
       path: '/agents/$agentId/console'
       fullPath: '/agents/$agentId/console'
       preLoaderRoute: typeof AuthenticatedAgentsAgentIdConsoleRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/game/interaction': {
+      id: '/api/public/game/interaction'
+      path: '/api/public/game/interaction'
+      fullPath: '/api/public/game/interaction'
+      preLoaderRoute: typeof ApiPublicGameInteractionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/game/moment': {
+      id: '/api/public/game/moment'
+      path: '/api/public/game/moment'
+      fullPath: '/api/public/game/moment'
+      preLoaderRoute: typeof ApiPublicGameMomentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/game/replies': {
+      id: '/api/public/game/replies'
+      path: '/api/public/game/replies'
+      fullPath: '/api/public/game/replies'
+      preLoaderRoute: typeof ApiPublicGameRepliesRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/inbox/$serverId': {
       id: '/api/public/inbox/$serverId'
@@ -604,6 +724,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConversationsRoute: typeof AuthenticatedConversationsRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedFilesRoute: typeof AuthenticatedFilesRoute
+  AuthenticatedGameRoute: typeof AuthenticatedGameRoute
   AuthenticatedRemoteServersRoute: typeof AuthenticatedRemoteServersRoute
   AuthenticatedSecretsRoute: typeof AuthenticatedSecretsRoute
   AuthenticatedZapierRoute: typeof AuthenticatedZapierRoute
@@ -619,6 +740,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedConversationsRoute: AuthenticatedConversationsRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedFilesRoute: AuthenticatedFilesRoute,
+  AuthenticatedGameRoute: AuthenticatedGameRoute,
   AuthenticatedRemoteServersRoute: AuthenticatedRemoteServersRoute,
   AuthenticatedSecretsRoute: AuthenticatedSecretsRoute,
   AuthenticatedZapierRoute: AuthenticatedZapierRoute,
@@ -660,8 +782,13 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   CallAgentIdRoute: CallAgentIdRoute,
+  GamePanelRoute: GamePanelRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicHubRoute: ApiPublicHubRoute,
+  GamePanelCheckRoute: GamePanelCheckRoute,
+  ApiPublicGameInteractionRoute: ApiPublicGameInteractionRoute,
+  ApiPublicGameMomentRoute: ApiPublicGameMomentRoute,
+  ApiPublicGameRepliesRoute: ApiPublicGameRepliesRoute,
   ApiPublicInboxServerIdRoute: ApiPublicInboxServerIdRoute,
   ApiPublicRemoteOauthCallbackRoute: ApiPublicRemoteOauthCallbackRoute,
 }

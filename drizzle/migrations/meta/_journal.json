@@ -134,6 +134,13 @@
       "when": 1796015536344,
       "tag": "0018_hub_api_keys_agent_link",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796499886765,
+      "tag": "0019_game_addresses",
+      "breakpoints": true
     }
   ]
 }

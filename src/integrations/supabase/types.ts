@@ -26,6 +26,7 @@ export type Database = {
           resource: string | null
           tool: string
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           agent_name?: string | null
@@ -69,6 +70,7 @@ export type Database = {
           owner_id: string
           server_id: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           allow_files?: boolean
@@ -121,6 +123,7 @@ export type Database = {
           revoked: boolean
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           allow_meta_model?: boolean
           avatar_key?: string | null
@@ -157,6 +160,7 @@ export type Database = {
           id: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: boolean
@@ -181,6 +185,7 @@ export type Database = {
           spoken_at: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           created_at?: string
@@ -220,6 +225,7 @@ export type Database = {
           file_id: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           created_at?: string
@@ -263,6 +269,7 @@ export type Database = {
           storage_path: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           agent_visible?: boolean
@@ -299,6 +306,139 @@ export type Database = {
           },
         ]
       }
+      game_interactions: {
+        Row: {
+          created_at: string
+          delivered_at: string | null
+          guest: string | null
+          id: number
+          owner_id: string
+          replied_at: string | null
+          reply: string | null
+          said: string
+          scene: string | null
+          status: string
+          who: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivered_at?: string | null
+          guest?: string | null
+          id?: never
+          owner_id: string
+          replied_at?: string | null
+          reply?: string | null
+          said: string
+          scene?: string | null
+          status?: string
+          who: string
+        }
+        Update: {
+          created_at?: string
+          delivered_at?: string | null
+          guest?: string | null
+          id?: never
+          owner_id?: string
+          replied_at?: string | null
+          reply?: string | null
+          said?: string
+          scene?: string | null
+          status?: string
+          who?: string
+        }
+        Relationships: []
+      }
+      game_moments: {
+        Row: {
+          created_at: string
+          event: string
+          guest: string | null
+          id: string
+          is_check: boolean
+          note: string | null
+          owner_id: string
+          scene: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event: string
+          guest?: string | null
+          id?: string
+          is_check?: boolean
+          note?: string | null
+          owner_id: string
+          scene?: string | null
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          guest?: string | null
+          id?: string
+          is_check?: boolean
+          note?: string | null
+          owner_id?: string
+          scene?: string | null
+        }
+        Relationships: []
+      }
+      game_posts: {
+        Row: {
+          answer: string | null
+          author: string | null
+          body: string
+          created_at: string
+          hidden: boolean
+          id: string
+          kind: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          author?: string | null
+          body: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          kind: string
+          owner_id: string
+        }
+        Update: {
+          answer?: string | null
+          author?: string | null
+          body?: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          kind?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      game_settings: {
+        Row: {
+          code_hash: string
+          code_hint: string
+          created_at: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          code_hint: string
+          created_at?: string
+          owner_id: string
+        }
+        Update: {
+          code_hash?: string
+          code_hint?: string
+          created_at?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       hub_api_keys: {
         Row: {
           agent_id: string | null
@@ -312,6 +452,7 @@ export type Database = {
           prefix: string
           revoked_at: string | null
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           created_at?: string
@@ -355,6 +496,7 @@ export type Database = {
           id: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           account?: string | null
           client_id?: string | null
@@ -383,6 +525,7 @@ export type Database = {
           server_id: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -421,7 +564,7 @@ export type Database = {
       remote_servers: {
         Row: {
           auth_type: string
-          cached_tools: Json
+          cached_tools: NonNullable<Json>
           ciphertext: string | null
           created_at: string
           enabled: boolean
@@ -443,9 +586,10 @@ export type Database = {
           owner_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           auth_type?: string
-          cached_tools?: Json
+          cached_tools?: NonNullable<Json>
           ciphertext?: string | null
           created_at?: string
           enabled?: boolean
@@ -469,7 +613,7 @@ export type Database = {
         }
         Update: {
           auth_type?: string
-          cached_tools?: Json
+          cached_tools?: NonNullable<Json>
           ciphertext?: string | null
           created_at?: string
           enabled?: boolean
@@ -500,6 +644,7 @@ export type Database = {
           owner_id: string
           secret_id: string
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           created_at?: string
@@ -539,6 +684,7 @@ export type Database = {
           owner_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ciphertext: string
           created_at?: string
@@ -564,16 +710,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      agent_owner_id: { Args: never; Returns: string }
+      agent_owner_id: { Args: Record<PropertyKey, never>; Returns: string }
       custom_access_token_hook: { Args: { event: Json }; Returns: Json }
-      is_owner: { Args: never; Returns: boolean }
-      my_agent_id: { Args: never; Returns: string }
+      is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_agent_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_agent_server_ids: {
         Args: { _instructions?: boolean }
         Returns: string[]
       }
       my_auth_failures: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           client_id: string
           created_at: string
@@ -581,10 +727,10 @@ export type Database = {
           reason: string
         }[]
       }
-      my_file_access: { Args: never; Returns: string }
-      my_secret_ids: { Args: never; Returns: string[] }
-      owner_exists: { Args: never; Returns: boolean }
-      touch_my_agent: { Args: never; Returns: undefined }
+      my_file_access: { Args: Record<PropertyKey, never>; Returns: string }
+      my_secret_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      owner_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
+      touch_my_agent: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
