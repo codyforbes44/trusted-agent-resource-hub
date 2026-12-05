@@ -4,7 +4,7 @@ Build an MCP environment for AI agent’s to connect to, to be able to access fi
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://trusted-agent-resource-hub.lovable.app
+**Live app**: https://tah.3bi.io
 
 ## Build with Lovable
 

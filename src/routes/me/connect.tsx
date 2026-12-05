@@ -10,7 +10,7 @@ export const Route = createFileRoute("/me/connect")({
 
 function MyConnect() {
   const { email } = Route.useRouteContext();
-  const [origin, setOrigin] = useState("https://trusted-agent-resource-hub.lovable.app");
+  const [origin, setOrigin] = useState("https://tah.3bi.io");
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);

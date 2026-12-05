@@ -47,7 +47,7 @@ function CopyBlock({ text }: { text: string }) {
 }
 
 function ConnectPage() {
-  const [origin, setOrigin] = useState("https://your-app.lovable.app");
+  const [origin, setOrigin] = useState("https://tah.3bi.io");
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
