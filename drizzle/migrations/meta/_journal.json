@@ -141,6 +141,13 @@
       "when": 1796499886765,
       "tag": "0019_game_addresses",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796616614903,
+      "tag": "0020_game_friends_chat",
+      "breakpoints": true
     }
   ]
 }

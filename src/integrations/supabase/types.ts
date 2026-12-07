@@ -306,6 +306,95 @@ export type Database = {
           },
         ]
       }
+      game_chat_messages: {
+        Row: {
+          body: string
+          created_at: string
+          from_id: string
+          hidden: boolean
+          id: string
+          owner_id: string
+          to_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          from_id: string
+          hidden?: boolean
+          id?: string
+          owner_id: string
+          to_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          from_id?: string
+          hidden?: boolean
+          id?: string
+          owner_id?: string
+          to_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_chat_messages_from_id_fkey"
+            columns: ["from_id"]
+            isOneToOne: false
+            referencedRelation: "game_visitors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_chat_messages_to_id_fkey"
+            columns: ["to_id"]
+            isOneToOne: false
+            referencedRelation: "game_visitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_friendships: {
+        Row: {
+          addressee_id: string
+          created_at: string
+          id: string
+          owner_id: string
+          requester_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          addressee_id: string
+          created_at?: string
+          id?: string
+          owner_id: string
+          requester_id: string
+          status?: string
+        }
+        Update: {
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          requester_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_friendships_addressee_id_fkey"
+            columns: ["addressee_id"]
+            isOneToOne: false
+            referencedRelation: "game_visitors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_friendships_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "game_visitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_interactions: {
         Row: {
           created_at: string
@@ -436,6 +525,43 @@ export type Database = {
           code_hint?: string
           created_at?: string
           owner_id?: string
+        }
+        Relationships: []
+      }
+      game_visitors: {
+        Row: {
+          blocked: boolean
+          created_at: string
+          id: string
+          last_scene: string | null
+          last_seen_at: string | null
+          name: string
+          name_key: string
+          owner_id: string
+          pass_hash: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          blocked?: boolean
+          created_at?: string
+          id?: string
+          last_scene?: string | null
+          last_seen_at?: string | null
+          name: string
+          name_key: string
+          owner_id: string
+          pass_hash?: string | null
+        }
+        Update: {
+          blocked?: boolean
+          created_at?: string
+          id?: string
+          last_scene?: string | null
+          last_seen_at?: string | null
+          name?: string
+          name_key?: string
+          owner_id?: string
+          pass_hash?: string | null
         }
         Relationships: []
       }

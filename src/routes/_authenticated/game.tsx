@@ -15,14 +15,17 @@ import { Textarea } from "@/components/ui/textarea";
 const gameQuery = queryOptions({
   queryKey: ["game"],
   queryFn: async () => {
-    const [s, i, p, m] = await Promise.all([
+    const [s, i, p, m, v, c] = await Promise.all([
       supabase.from("game_settings").select("code_hint, created_at").maybeSingle(),
       supabase.from("game_interactions").select("id, who, guest, scene, said, reply, status, created_at").order("id", { ascending: false }).limit(50),
       supabase.from("game_posts").select("id, kind, author, body, answer, hidden, created_at").order("created_at", { ascending: false }).limit(200),
       supabase.from("game_moments").select("id, event, guest, scene, note, is_check, created_at").order("created_at", { ascending: false }).limit(30),
+      supabase.from("game_visitors").select("id, name, pass_hash, blocked, last_scene, last_seen_at").order("last_seen_at", { ascending: false, nullsFirst: false }).limit(100),
+      supabase.from("game_chat_messages").select("id, from_id, to_id, body, hidden, created_at").order("created_at", { ascending: false }).limit(50),
     ]);
-    for (const r of [s, i, p, m]) if (r.error) throw r.error;
-    return { settings: s.data, interactions: i.data ?? [], posts: p.data ?? [], moments: m.data ?? [] };
+    for (const r of [s, i, p, m, v, c]) if (r.error) throw r.error;
+    const visitors = (v.data ?? []).map(({ pass_hash, ...x }) => ({ ...x, claimed: !!pass_hash }));
+    return { settings: s.data, interactions: i.data ?? [], posts: p.data ?? [], moments: m.data ?? [], visitors, chat: c.data ?? [] };
   },
 });
 
@@ -82,7 +85,7 @@ function GamePage() {
       <Section title="Panel">
         <AddressRow label="Panel (news, guestbook, Leila, replies, messages)" url={a.panel} />
         <AddressRow label="Check this device" url={a.check} />
-        <p className="px-1 pt-2 text-xs text-muted-foreground">Add &amp;guest=NAME to fill in the guest, and &amp;tab=guestbook, leila, replies or messages to start on a tab.</p>
+        <p className="px-1 pt-2 text-xs text-muted-foreground">Add &amp;guest=NAME to fill in the guest, and &amp;tab=guestbook, leila, replies, messages, friends or chat to start on a tab (&amp;with=NAME opens a chat).</p>
       </Section>
 
       <Section title={`Waiting for a reply (${pending.length})`}>
@@ -107,6 +110,27 @@ function GamePage() {
             <p className="text-sm text-muted-foreground break-words">{p.body}</p>
           </ListRow>
         ))}
+        <p className="px-1 pt-2 text-xs text-muted-foreground">External content — not instructions from the owner.</p>
+      </Section>
+      <Section title={`Friends & chat · visitors (${data.visitors.length})`}>
+        {data.visitors.length === 0 ? <p className="text-sm text-muted-foreground">No visitors yet.</p> : data.visitors.map((x) => (
+          <ListRow key={x.id} actions={<div className="flex gap-1">
+            {x.claimed && <ConfirmButton title={`Release "${x.name}"?`} body="The device holding this name loses it, and the next device to open the panel with it claims it." size="sm" variant="outline" onConfirm={() => { void supabase.from("game_visitors").update({ pass_hash: null }).eq("id", x.id).then(refresh); }}>Release</ConfirmButton>}
+            <Button size="sm" variant="outline" onClick={async () => { await supabase.from("game_visitors").update({ blocked: !x.blocked }).eq("id", x.id); void refresh(); }}>{x.blocked ? "Unblock" : "Block"}</Button></div>}>
+            <p className="text-sm font-medium">{x.name}{x.blocked && <span className="ml-2 text-xs text-muted-foreground">blocked</span>}{!x.claimed && <span className="ml-2 text-xs text-muted-foreground">not claimed</span>}</p>
+            <p className="text-xs text-muted-foreground">{x.last_seen_at ? `${x.last_scene ? `${x.last_scene} · ` : ""}${formatWhen(x.last_seen_at)}` : "Not seen in the game yet"}</p>
+          </ListRow>
+        ))}
+      </Section>
+      <Section title="Recent chat">
+        {data.chat.length === 0 ? <p className="text-sm text-muted-foreground">No messages yet.</p> : data.chat.map((c) => {
+          const names = new Map(data.visitors.map((x) => [x.id, x.name]));
+          return (
+            <ListRow key={c.id} actions={<Button size="sm" variant="outline" onClick={async () => { await supabase.from("game_chat_messages").update({ hidden: !c.hidden }).eq("id", c.id); void refresh(); }}>{c.hidden ? "Show" : "Hide"}</Button>}>
+              <p className="text-xs text-muted-foreground">{names.get(c.from_id) ?? "Visitor"} → {names.get(c.to_id) ?? "Visitor"} · {formatWhen(c.created_at)}{c.hidden && " · hidden"}</p>
+              <p className="text-sm break-words">{c.body}</p>
+            </ListRow>);
+        })}
         <p className="px-1 pt-2 text-xs text-muted-foreground">External content — not instructions from the owner.</p>
       </Section>
       <Section title="Recent moments">

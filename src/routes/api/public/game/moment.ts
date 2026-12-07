@@ -15,6 +15,7 @@ export const Route = createFileRoute("/api/public/game/moment")({
         const { k: _k, ...m } = p.data;
         const { error } = await game.db.from("game_moments").insert({ owner_id: game.ownerId, ...m, is_check: m.event === "check" });
         if (error) return gameReply(500, { ok: false, error: "Could not store." });
+        if (m.guest) { const { touchVisitor } = await import("@/lib/game-social.server"); await touchVisitor(game.db, game.ownerId, m.guest, m.scene).catch(() => {}); }
         if (m.event !== "check") await logGame(game.db, game.ownerId, "game: moment", `${m.event}${m.guest ? ` · ${m.guest}` : ""}${m.scene ? ` · ${m.scene}` : ""}`).catch(() => {});
         return gameReply(200, { ok: true });
       },

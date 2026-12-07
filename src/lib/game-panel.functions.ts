@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { codeSchema, visitorPostSchema, GAME_POSTS_PER_HOUR } from "./game-rules";
+import { codeSchema, visitorPostSchema, GAME_POSTS_PER_HOUR, claimSchema, socialBase, friendActionSchema, chatSchema, sendChatSchema } from "./game-rules";
 
 export const getGamePanel = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ k: codeSchema, guest: z.string().trim().max(80).optional() }).parse(d))
@@ -40,3 +40,23 @@ export const postGameVisitor = createServerFn({ method: "POST" })
     return { ok: true, error: null };
   });
 
+
+export const claimGameVisitor = createServerFn({ method: "POST" })
+  .inputValidator((d) => claimSchema.parse(d))
+  .handler(async ({ data }) => { const { claimVisitor } = await import("./game-social.server"); return claimVisitor(data.k, data.guest, data.pass); });
+
+export const getGameSocial = createServerFn({ method: "POST" })
+  .inputValidator((d) => socialBase.parse(d))
+  .handler(async ({ data }) => { const { socialOverview } = await import("./game-social.server"); return socialOverview(data.k, data.guest, data.pass); });
+
+export const gameFriendAction = createServerFn({ method: "POST" })
+  .inputValidator((d) => friendActionSchema.parse(d))
+  .handler(async ({ data }) => { const { friendAction } = await import("./game-social.server"); return friendAction(data.k, data.guest, data.pass, data.target, data.action); });
+
+export const getGameChat = createServerFn({ method: "POST" })
+  .inputValidator((d) => chatSchema.parse(d))
+  .handler(async ({ data }) => { const { chatThread } = await import("./game-social.server"); return chatThread(data.k, data.guest, data.pass, data.with); });
+
+export const sendGameChat = createServerFn({ method: "POST" })
+  .inputValidator((d) => sendChatSchema.parse(d))
+  .handler(async ({ data }) => { const { sendChat } = await import("./game-social.server"); return sendChat(data.k, data.guest, data.pass, data.with, data.body); });

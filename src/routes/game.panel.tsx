@@ -8,19 +8,20 @@ import { formatWhen } from "@/lib/when";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { GameSocial } from "@/components/game/GameSocial";
 
 const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 
 export const Route = createFileRoute("/game/panel")({
-  validateSearch: (s: Record<string, unknown>): { k?: string | undefined; guest?: string | undefined; tab?: string | undefined } => ({ k: str(s["k"]), guest: str(s["guest"]), tab: str(s["tab"]) }),
+  validateSearch: (s: Record<string, unknown>): { k?: string | undefined; guest?: string | undefined; tab?: string | undefined; with?: string | undefined } => ({ k: str(s["k"]), guest: str(s["guest"]), tab: str(s["tab"]), with: str(s["with"]) }),
   head: () => ({ meta: [{ title: "Island panel" }, { name: "robots", content: "noindex" }] }),
   component: GamePanel,
 });
 
-const LABELS: Record<GameTab, string> = { news: "News", guestbook: "Guestbook", leila: "Leila", replies: "Replies", messages: "Messages" };
+const LABELS: Record<GameTab, string> = { news: "News", guestbook: "Guestbook", leila: "Leila", replies: "Replies", messages: "Messages", friends: "Friends", chat: "Chat" };
 
 function GamePanel() {
-  const { k, guest, tab } = Route.useSearch();
+  const { k, guest, tab, with: chatWith } = Route.useSearch();
   const navigate = useNavigate({ from: "/game/panel" });
   const current = startTab(tab);
   const load = useServerFn(getGamePanel);
@@ -32,14 +33,17 @@ function GamePanel() {
   const d = panel.data?.ok ? panel.data : null;
   return (
     <Shell>
-      <nav className="mb-4 grid grid-cols-5 gap-1 rounded-lg bg-muted p-1" aria-label="Panel tabs">
+      <nav className="mb-4 flex gap-1 overflow-x-auto rounded-lg bg-muted p-1" aria-label="Panel tabs">
         {GAME_TABS.map((t) => (
           <button key={t} type="button" onClick={() => navigate({ to: ".", search: (p) => ({ ...p, tab: t }), replace: true })}
-            className={`min-w-0 truncate rounded-md px-1 py-2 text-xs font-medium sm:text-sm ${current === t ? "bg-background shadow-sm" : "text-muted-foreground"}`}
+            className={`shrink-0 grow rounded-md px-2.5 py-2 text-xs font-medium sm:text-sm ${current === t ? "bg-background shadow-sm" : "text-muted-foreground"}`}
             aria-current={current === t ? "page" : undefined}>{LABELS[t]}</button>
         ))}
       </nav>
-      {!d ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+      {(current === "friends" || current === "chat") ? (
+        <GameSocial k={k} guest={guest} view={current} chatWith={chatWith}
+          onOpenChat={(n) => navigate({ to: ".", search: (p) => ({ ...p, tab: "chat", with: n }), replace: !n })} />
+      ) : !d ? <p className="text-sm text-muted-foreground">Loading…</p> : (
         <>
           {current === "news" && <Posts items={d.news} empty="No news yet." />}
           {current === "messages" && <Posts items={d.messages} empty="No messages yet." />}

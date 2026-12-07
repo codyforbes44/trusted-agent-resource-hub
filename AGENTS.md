@@ -35,7 +35,7 @@ use the editor.
 - MCP server lives in `src/lib/mcp/` (one tool per file). Agents are identified by OAuth `client_id` (auto-registered in `agents` on first call); every handler goes through `resolveAgent()` for revocation checks and writes `activity_log`. Why: per-agent permissions on top of the owner's RLS.
 - Agent permissions (file_access, secret_grants, agent_visible) are enforced in MCP handlers, since the token acts as the owner under RLS. Why: RLS cannot distinguish agents.
 - Sign-in is email/password at `/login`, which must honour the `next` param (OAuth consent return). Protected pages live under `src/routes/_authenticated/`.
-- WebMCP browser tools are read/filter only and wrapped with `runWebMCPTool`.
+- WebMCP tools: read/filter only, via `runWebMCPTool`.
 - Remote MCP relay: owner-added servers live in `remote_servers` (token encrypted in `ciphertext`, never selected into the browser); per-agent access in `agent_remote_grants` (`allowed_tools` null = all). The hub calls remote servers from server code (`src/lib/remote-mcp.server.ts`) and MCP handlers enforce grants + log every call. Why: agents never see remote credentials and RLS cannot distinguish agents.
 - Sending stored files to remote servers (`call_remote_tool` `files`) is gated by `agent_remote_grants.allow_files` plus the agent file permissions, checked in `src/lib/mcp/file-forward-rules.ts` and logged per file; files over the inline limit go as short-lived signed URLs. Saving a remote result (`save_result_as`) needs write file access. Why: files leave the hub only with explicit per-agent, per-server consent.
 - AI summaries (`summarize_result`) call the Lovable AI Gateway from `src/lib/summarize.server.ts` (dynamic import in the handler) with a model on the workspace retention allow-list; output is saved as a Markdown file via `saveResult`. Why: keep gateway calls server-only and reuse file write permissions.
@@ -44,15 +44,16 @@ use the editor.
 - Companion conversations live in `conversation_entries` (source inbox|pull|relay); text is parsed by `src/lib/transcript-parse.ts` and stored via `conversations.server.ts`. Inbox posts, `pull_conversation` / the Pull button (remote `ask`) and relayed `ask`/`say` calls all feed it. Why: Animate's mobile app is audio-only and exposes no transcript export.
 - Meta model calls (`ask_meta_model`) run only in server code (`src/lib/meta-model.server.ts`) with the `MODEL_API_KEY` project secret, gated per agent by `agents.allow_meta_model`. Why: the key never reaches agents or the browser.
 - Agent accounts: an agent may sign in with its own account, linked via `agents.user_id`. Non-owner callers resolve through `resolveAgentAccount` (never auto-registered) and act for the owner under agent-scoped RLS built on security-definer helpers (`my_agent_id`, `agent_owner_id`, `my_file_access`, `my_agent_server_ids`, `my_secret_ids`); handlers still enforce every permission. Why: activity and access tie to each agent's own identity.
-- `/zapier` reuses the remote-server relay (OAuth, per-agent grants) and the inbox for Zap events; Zapier is the remote server named "Zapier". Why: one permission path.
+- `/zapier` reuses the remote relay + inbox (server named "Zapier"). Why: one permission path.
 - Agent-account tokens get a `client_id` claim (`agent:<email>`) from `public.custom_access_token_hook` (only for non-revoked `agents.user_id` links; returns claims unchanged on any error) so `requireOAuthClientClaim` stays on. Why: agents sign in as themselves without weakening the MCP check.
 - `/mcp` 401/403s are logged to `mcp_auth_failures` by `mcpAuthLogMiddleware` (`src/start.ts`); bump `MCP_BUILD_MARKER` on changes; never store tokens. Why: owner sees failed connections.
 - Secrets in `PROTECTED_SECRET_NAMES` (`src/lib/secret-rules.ts`, e.g. MODEL_API_KEY) are denied and logged by `get_secret` regardless of grants, and their grant checkbox is disabled. Why: server-only keys never reach agents.
-- Agent dashboard `/me` (agents redirected from `_authenticated`): agent-scoped RLS; reveal reuses `getSecretForAgent`; logs `dashboard: <action>`. Why: agents never open the owner's hub.
-- Owner and agent pages share `HubShell` + `hub/blocks.tsx`; destructive actions confirm. Why: one layout.
+- Agent dashboard `/me`: agent-scoped RLS, reveal via `getSecretForAgent`, logs `dashboard: <action>`.
+- Owner/agent pages share `HubShell` + `hub/blocks.tsx`; destructive actions confirm.
 - `remote_servers` credential columns aren't granted to `authenticated`; server code loads them via `withCreds()` after a user-scoped read proves access. Why: no signed-in user reads credentials.
-- Owner console (`agent-console.functions.ts`) acts for one agent with its grants/caps, logs `console: <action>`. Why: never more than the agent may do.
+- Owner console (`agent-console.functions.ts`) acts with one agent's grants/caps, logs `console: <action>`.
 - Live voice (`/api/live`, `live-relay.server.ts`): `voiceCallRefusal` (owner, or agent's own account, non-revoked) before a paid session; tools reuse `agent-console.server.ts`. Avatars `public/videos/<avatar_key>*`. Why: voice never exceeds grants.
 - Hub API keys: owner access via `POST /api/public/hub` (`hub-api.server.ts`); hashes only, protected secrets denied, rate-limited, logged; linked `agent_id` gets `last_seen_at`. Why: OAuth-less scripts.
 - REST services: `remote_servers.kind='rest'`; agents use `call_external_api`, gated by `allowed_methods` (null = all), pinned by `buildExternalUrl`. Why: one grant path.
 - Island game: public GETs and `/game/panel` check a hashed game code (`k=`) in `game_settings`; visitors only write guestbook/Ask Leila. Why: the game holds no key.
+- Island friends/chat (`game-social.server.ts`): game code + per-device name pass (hash only) required; chat only between accepted friends; moments set presence by name. Why: URL names are spoofable.

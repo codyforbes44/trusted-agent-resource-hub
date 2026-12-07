@@ -37,3 +37,33 @@ describe("game rules", () => {
     expect(startTab("bogus")).toBe("news");
   });
 });
+
+import { canChat, checkPass, isOnline, linkBetween, nameKey, sendChatSchema } from "@/lib/game-rules";
+describe("friends and chat rules", () => {
+  it("matches names ignoring case and spaces", () => { expect(nameKey("  Miya  Rose ")).toBe(nameKey("miya rose")); });
+  it("online means seen in the last 5 minutes", () => {
+    const now = Date.now();
+    expect(isOnline(new Date(now - 60_000).toISOString(), now)).toBe(true);
+    expect(isOnline(new Date(now - 6 * 60_000).toISOString(), now)).toBe(false);
+    expect(isOnline(null, now)).toBe(false);
+  });
+  it("a pass is required and must match the claimed name", () => {
+    expect(checkPass(null, null)).toBe("claim");
+    expect(checkPass({ pass_hash: null, blocked: false }, null)).toBe("claim");
+    expect(checkPass({ pass_hash: "h", blocked: false }, "h")).toBe("ok");
+    expect(checkPass({ pass_hash: "h", blocked: false }, "x")).toBe("in_use");
+    expect(checkPass({ pass_hash: "h", blocked: false }, null)).toBe("in_use");
+  });
+  it("blocked names are refused", () => { expect(checkPass({ pass_hash: "h", blocked: true }, "h")).toBe("blocked"); });
+  it("only accepted friends can chat", () => {
+    const rows = [{ requester_id: "a", addressee_id: "b", status: "pending" }, { requester_id: "c", addressee_id: "a", status: "accepted" }];
+    expect(canChat(linkBetween(rows, "b", "a"))).toBe(false);
+    expect(canChat(linkBetween(rows, "a", "c"))).toBe(true);
+    expect(canChat(linkBetween(rows, "a", "z"))).toBe(false);
+  });
+  it("chat messages are capped at 500 characters", () => {
+    const base = { k: "abcdefghij", guest: "Cody", pass: "p".repeat(32), with: "Miya" };
+    expect(sendChatSchema.safeParse({ ...base, body: "x".repeat(500) }).success).toBe(true);
+    expect(sendChatSchema.safeParse({ ...base, body: "x".repeat(501) }).success).toBe(false);
+  });
+});
