@@ -105,7 +105,7 @@ export function LiveCall({
               <p className="flex items-center gap-1.5 text-xs text-white/75" role="status">
                 <span className={cn("size-2 rounded-full", voice.status === "connected" ? "bg-primary motion-safe:animate-pulse" : "bg-white/40")} />
                 {STATUS[voice.status]}
-                {seconds !== null && ` · ${seconds}s billed`}
+                {seconds !== null && ` · ${seconds}s elapsed`}
               </p>
             </div>
             {!live && (

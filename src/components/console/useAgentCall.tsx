@@ -27,11 +27,11 @@ export function useAgentCall(agent: CallAgent | null | undefined, opts: { onClos
         if (last && last.role === role) return [...c.slice(0, -1), { ...last, text: last.text + delta }];
         return [...c.slice(-20), { id: crypto.randomUUID(), role, text: delta.trimStart() }];
       });
-    } else if (event.type === "gateway.session.created") {
-      setBilled(15);
+    } else if (event.type === "app.connected") {
+      setBilled(0);
     } else if (event.type === "session.usage.updated" || event.type === "session.closed") {
       const s = event.usage?.seconds;
-      if (typeof s === "number" && Number.isFinite(s)) setBilled(Math.max(15, Math.round(s)));
+      if (typeof s === "number" && Number.isFinite(s)) setBilled(Math.max(0, Math.round(s)));
     } else if (event.type === "app.delegation.pending") {
       setThinking(true);
     } else if (event.type === "app.tool") {

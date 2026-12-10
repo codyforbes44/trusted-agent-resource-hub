@@ -18,6 +18,7 @@
     "shell-quote": ">=1.11.0"
   },
   "dependencies": {
+    "@google/genai": "^3.8.0",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/ai-gateway": "^0.1.15",
     "@lovable.dev/mcp-js": "^3.6.0",

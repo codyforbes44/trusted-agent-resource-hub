@@ -1,27 +1,20 @@
-// Extracts key points from a remote tool result with the Lovable AI Gateway.
-import { generateResponse } from "@lovable.dev/ai-gateway";
+// Extracts key points from a remote tool result with the owner's Gemini credential.
+import { z } from "zod";
+import { geminiClient, GEMINI_TEXT_MODEL } from "./gemini.server";
 
 export type ResultSummary = { title: string; summary: string; key_points: string[]; keywords: string[] };
 
 const MAX_INPUT_CHARS = 150_000;
 
 export async function summarizeResult(source: string, text: string, focus?: string): Promise<ResultSummary> {
-  const res = await generateResponse({
-    model: "openai/gpt-6.1-terra",
-    instructions:
+  const stream = await geminiClient().models.generateContentStream({
+    model: GEMINI_TEXT_MODEL,
+    contents: `Source: ${source}\n${focus ? `Focus on: ${focus}\n` : ""}\nTool output:\n${text.slice(0, MAX_INPUT_CHARS)}`,
+    config: {
+    systemInstruction:
       "You turn raw tool output into a concise, searchable summary. Extract only facts present in the input. Keywords are short search terms (names, ids, topics).",
-    input: [
-      {
-        role: "user",
-        content: `Source: ${source}\n${focus ? `Focus on: ${focus}\n` : ""}\nTool output:\n${text.slice(0, MAX_INPUT_CHARS)}`,
-      },
-    ],
-    text: {
-      format: {
-        type: "json_schema",
-        name: "result_summary",
-        strict: true,
-        schema: {
+    responseMimeType: "application/json",
+    responseJsonSchema: {
           type: "object",
           additionalProperties: false,
           required: ["title", "summary", "key_points", "keywords"],
@@ -32,14 +25,15 @@ export async function summarizeResult(source: string, text: string, focus?: stri
             keywords: { type: "array", items: { type: "string" } },
           },
         },
-      },
     },
   });
   let out = "";
-  for (const item of res.output ?? []) {
-    if (item.type === "message") for (const c of item.content) if (c.type === "output_text") out += c.text;
+  for await (const chunk of stream) {
+    out += chunk.text ?? "";
   }
-  return JSON.parse(out) as ResultSummary;
+  return z.object({
+    title: z.string(), summary: z.string(), key_points: z.array(z.string()), keywords: z.array(z.string()),
+  }).parse(JSON.parse(out));
 }
 
 export function summaryMarkdown(source: string, s: ResultSummary) {

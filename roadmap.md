@@ -28,3 +28,8 @@
 - [x] Enforce and log UTC-daily cap in ask_meta_model and the agent dashboard
 - [x] Add usage display and owner cap control to the agent page
 - [x] Run rule tests, 44-test suite, typecheck, and 16-tool MCP manifest extraction
+
+# Gemini provider migration
+- [ ] Switch summaries and voice transport to Google Gemini with existing server-only credentials
+- [ ] Provide Gemini cron authentication without editing platform-generated modules; verify schedule usage
+- [ ] Add integration/regression tests, run full suite, verify production build and provider calls
