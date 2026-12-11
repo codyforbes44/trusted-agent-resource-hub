@@ -24,7 +24,9 @@ export const Route = createFileRoute("/api/public/inbox/$serverId")({
         const since = new Date(Date.now() - 3600_000).toISOString();
         const { count } = await supabaseAdmin.from("remote_instructions").select("id", { count: "exact", head: true }).eq("server_id", s.id).gte("created_at", since);
         if ((count ?? 0) >= INBOX_MAX_PER_HOUR) return reply(429, "Too many messages");
-        const { error } = await supabaseAdmin.from("remote_instructions").insert({ owner_id: s.owner_id, server_id: s.id, text: parsed.data.text });
+        const { externalInstructionDefaults } = await import("@/lib/instruction-rules");
+        // Quarantined: no agent sees this until the owner approves it.
+        const { error } = await supabaseAdmin.from("remote_instructions").insert({ owner_id: s.owner_id, server_id: s.id, text: parsed.data.text, ...externalInstructionDefaults() });
         if (error) return reply(500, "Could not store");
         const { storeTranscript, saveInboxFile } = await import("@/lib/conversations.server");
         await storeTranscript(supabaseAdmin, s.owner_id, s.id, parsed.data.text, "inbox", s.name.slice(0, 40)).catch((e) => console.error("inbox transcript", e));

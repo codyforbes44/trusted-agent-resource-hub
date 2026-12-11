@@ -47,7 +47,7 @@ function MyFiles() {
         const { error } = await supabase.storage.from("agent-files").upload(path, file, { contentType: file.type || "application/octet-stream" });
         if (error) throw error;
         const { error: e2 } = await supabase.from("files").insert({
-          owner_id: agent.owner_id, name: file.name, ...agentUploadDirectory(agent), agent_visible: false, storage_path: path, size_bytes: file.size, mime_type: file.type || "application/octet-stream",
+          owner_id: agent.owner_id, name: file.name, ...agentUploadDirectory(agent), agent_visible: false, source: "agent", storage_path: path, size_bytes: file.size, mime_type: file.type || "application/octet-stream",
         });
         if (e2) throw e2;
         await logDashboardAction(agent, "upload_file", file.name);

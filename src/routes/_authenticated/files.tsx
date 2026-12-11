@@ -21,6 +21,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { mergeSearch } from "@/lib/search";
+import { Badge } from "@/components/ui/badge";
+import { fileSourceLabel } from "@/lib/instruction-rules";
+import { logOwnerAction } from "@/lib/owner-activity";
 
 export const Route = createFileRoute("/_authenticated/files")({
   validateSearch: (s: Record<string, unknown>): { q?: string; folder?: string; directory?: string } => {
@@ -76,6 +79,9 @@ function FilesPage() {
           storage_path: path,
           size_bytes: file.size,
           mime_type: file.type || "application/octet-stream",
+          // Manual owner uploads stay visible; machine-created files do not.
+          agent_visible: true,
+          source: "manual",
         });
         if (e2) throw e2;
       }
@@ -92,8 +98,16 @@ function FilesPage() {
     mutationFn: async ({ id, patch }: { id: string; patch: { name?: string; agent_visible?: boolean } }) => {
       const { error } = await supabase.from("files").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
       if (error) throw error;
+      if (patch.agent_visible !== undefined) {
+        const file = files.find((f) => f.id === id);
+        await logOwnerAction(
+          patch.agent_visible ? "file made agent-visible" : "file hidden from agents",
+          file?.name ?? id,
+          file ? `source: ${fileSourceLabel(file.source)}` : undefined,
+        );
+      }
     },
-    onSuccess: refresh,
+    onSettled: refresh,
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -267,7 +281,10 @@ function FilesPage() {
                 <p className="truncate font-mono text-[11px] text-muted-foreground">
                   {f.folder ? `${f.folder}/ · ` : ""}{formatBytes(f.size_bytes)} · {f.mime_type}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">{f.agents?.name ?? "Owner / unassigned"}{f.agent_id ? " directory" : ""}</p>
+                <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                  <Badge variant="outline" className="shrink-0 px-1.5 py-0 font-mono text-[10px] font-normal">{fileSourceLabel(f.source)}</Badge>
+                  <span className="truncate">{f.agents?.name ?? "Owner / unassigned"}{f.agent_id ? " directory" : ""}</span>
+                </p>
               </button>
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className={cn("w-16 text-right font-mono text-[10px]", !f.agent_id && f.agent_visible && "text-primary")}>{f.agent_id ? "Private" : f.agent_visible ? "Shared all" : "Owner only"}</span>

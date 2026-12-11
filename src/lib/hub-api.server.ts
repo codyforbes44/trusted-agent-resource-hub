@@ -58,7 +58,7 @@ export async function runHubAction(k: KeyCtx, action: HubApiAction, args: unknow
       await log(k, action, null, true);
       return { key: k.name, access: "full", expires_at: k.expires_at };
     case "list_files": {
-      const { data } = await supabaseAdmin.from("files").select("id, name, folder, agent_id, mime_type, size_bytes, agent_visible, updated_at").eq("owner_id", owner).order("updated_at", { ascending: false }).limit(500);
+      const { data } = await supabaseAdmin.from("files").select("id, name, folder, agent_id, mime_type, size_bytes, agent_visible, source, updated_at").eq("owner_id", owner).order("updated_at", { ascending: false }).limit(500);
       await log(k, action, null, true, `${data?.length ?? 0} files`);
       return { files: data ?? [] };
     }
@@ -94,7 +94,7 @@ export async function runHubAction(k: KeyCtx, action: HubApiAction, args: unknow
       const { error: upErr } = await supabaseAdmin.storage.from("agent-files").upload(path, body, { contentType: mime });
       if (upErr) throw new HubApiError(502, "Upload failed.");
       const { data: row, error } = await supabaseAdmin.from("files")
-        .insert({ owner_id: owner, name: a.name, ...directory, storage_path: path, size_bytes: body.byteLength, mime_type: mime, agent_visible: a.agent_visible ?? false })
+        .insert({ owner_id: owner, name: a.name, ...directory, storage_path: path, size_bytes: body.byteLength, mime_type: mime, agent_visible: a.agent_visible ?? false, source: "api" })
         .select("id").single();
       if (error || !row) throw new HubApiError(500, "Could not save file record.");
       await log(k, action, a.name, true, `${body.byteLength} B`);

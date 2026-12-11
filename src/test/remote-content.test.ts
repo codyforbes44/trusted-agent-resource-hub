@@ -9,6 +9,6 @@ describe("remote content trust boundaries", () => {
   });
 
   it("makes remote-created files invisible to agents by default", () => {
-    expect(remoteContentFileDefaults()).toEqual({ agent_visible: false });
+    expect(remoteContentFileDefaults()).toEqual({ agent_visible: false, source: "remote" });
   });
 });
