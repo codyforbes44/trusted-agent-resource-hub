@@ -27,7 +27,7 @@ export default defineTool({
       .in("server_id", [...names.keys()]).order("created_at", { ascending: true }).limit(limit ?? 20);
     if (!include_read) q = q.is("read_at", null);
     const { data } = await q;
-    const instructions = (data ?? []).map((r) => ({ id: r.id, server: names.get(r.server_id) ?? "", text: r.text, created_at: r.created_at, read: r.read_at !== null }));
+    const instructions = (data ?? []).map((r) => ({ id: r.id, server: r.server_id === null ? "" : names.get(r.server_id) ?? "", text: r.text, created_at: r.created_at, read: r.read_at !== null }));
     await log(s, "list_instructions", server ?? null, true, `${instructions.length} items`);
     const byServer = new Map<string, typeof instructions>();
     for (const instruction of instructions) {
