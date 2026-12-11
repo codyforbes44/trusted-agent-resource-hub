@@ -266,6 +266,7 @@ export type Database = {
           name: string
           owner_id: string
           size_bytes: number
+          source: string
           storage_path: string
           updated_at: string
         }
@@ -280,6 +281,7 @@ export type Database = {
           name: string
           owner_id: string
           size_bytes?: number
+          source?: string
           storage_path: string
           updated_at?: string
         }
@@ -293,6 +295,7 @@ export type Database = {
           name?: string
           owner_id?: string
           size_bytes?: number
+          source?: string
           storage_path?: string
           updated_at?: string
         }
@@ -643,31 +646,40 @@ export type Database = {
       }
       remote_instructions: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           created_at: string
           id: string
           owner_id: string
           read_at: string | null
           read_by_agent_id: string | null
-          server_id: string
+          server_id: string | null
+          source: string
           text: string
         }
         ComputedFields: never
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           id?: string
           owner_id: string
           read_at?: string | null
           read_by_agent_id?: string | null
-          server_id: string
+          server_id?: string | null
+          source?: string
           text: string
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           id?: string
           owner_id?: string
           read_at?: string | null
           read_by_agent_id?: string | null
-          server_id?: string
+          server_id?: string | null
+          source?: string
           text?: string
         }
         Relationships: [

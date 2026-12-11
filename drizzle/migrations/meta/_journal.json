@@ -148,6 +148,13 @@
       "when": 1796616614903,
       "tag": "0020_game_friends_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797021257496,
+      "tag": "0021_instructions_quarantine_and_file_sources",
+      "breakpoints": true
     }
   ]
 }
