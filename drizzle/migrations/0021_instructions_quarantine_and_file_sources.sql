@@ -94,3 +94,4 @@ ALTER TABLE public.files
 UPDATE public.files SET source = 'inbox' WHERE folder LIKE '% inbox';
 UPDATE public.files SET source = 'conversation' WHERE folder = 'Conversations';
 CREATE INDEX files_owner_source_idx ON public.files (owner_id, source);
+
