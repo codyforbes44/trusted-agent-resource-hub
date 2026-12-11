@@ -36,7 +36,7 @@ export default defineTool({
     if (upErr) throw new ToolError("Upload failed.");
     const { data: row, error } = await s.supabase
       .from("files")
-      .insert({ owner_id: s.ownerId, name, ...directory, agent_visible: false, storage_path: path, size_bytes: body.byteLength, mime_type: mime })
+      .insert({ owner_id: s.ownerId, name, ...directory, agent_visible: false, source: "agent", storage_path: path, size_bytes: body.byteLength, mime_type: mime })
       .select("id")
       .single();
     if (error || !row) {

@@ -73,7 +73,7 @@ function ConversationsPage() {
       const path = `${u.user.id}/${crypto.randomUUID()}-${name}`;
       const { error } = await supabase.storage.from("agent-files").upload(path, body, { contentType: "text/markdown" });
       if (error) throw error;
-      const { error: e2 } = await supabase.from("files").insert({ owner_id: u.user.id, name, folder: "Conversations", storage_path: path, size_bytes: body.size, mime_type: "text/markdown", ...remoteContentFileDefaults() });
+      const { error: e2 } = await supabase.from("files").insert({ owner_id: u.user.id, name, folder: "Conversations", storage_path: path, size_bytes: body.size, mime_type: "text/markdown", ...remoteContentFileDefaults("conversation") });
       if (e2) throw e2;
       return name;
     },

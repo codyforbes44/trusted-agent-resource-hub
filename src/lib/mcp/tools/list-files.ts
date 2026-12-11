@@ -20,7 +20,7 @@ export default defineTool({
     }
     let q = s.supabase
       .from("files")
-      .select("id, name, folder, agent_id, size_bytes, mime_type, updated_at")
+      .select("id, name, folder, agent_id, size_bytes, mime_type, source, updated_at")
       .eq("owner_id", s.ownerId)
       .or(await agentFileFilter(s.supabase, s.agent.id))
       .order("updated_at", { ascending: false })
@@ -32,7 +32,7 @@ export default defineTool({
     await log(s, "list_files", folder ?? null, true, `${data.length} files`);
     const files = data.map((f) => ({ ...f }));
     return {
-      content: [{ type: "text", text: files.length ? files.map((f) => `${f.id}  ${f.folder ? f.folder + "/" : ""}${f.name}  (${f.mime_type}, ${f.size_bytes} B)`).join("\n") : "No files." }],
+      content: [{ type: "text", text: files.length ? files.map((f) => `${f.id}  ${f.folder ? f.folder + "/" : ""}${f.name}  (${f.mime_type}, ${f.size_bytes} B, source: ${f.source})`).join("\n") : "No files." }],
       structuredContent: { files },
     };
   },

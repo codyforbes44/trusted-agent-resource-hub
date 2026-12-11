@@ -25,7 +25,7 @@ export const snowCampaignQuery = (agentId: string, agentName: string) => queryOp
 async function fetchFiles() {
   const { data, error } = await supabase
     .from("files")
-    .select("id, name, folder, agent_id, agents!files_agent_id_fkey(name), file_agent_shares(agent_id), storage_path, size_bytes, mime_type, agent_visible, created_at, updated_at")
+    .select("id, name, folder, agent_id, agents!files_agent_id_fkey(name), file_agent_shares(agent_id), storage_path, size_bytes, mime_type, agent_visible, source, created_at, updated_at")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data;
@@ -137,6 +137,23 @@ export const instructionsQuery = (serverId: string) =>
     },
     refetchInterval: 15_000,
   });
+
+async function fetchAllInstructions() {
+  const { data, error } = await supabase
+    .from("remote_instructions")
+    .select("id, server_id, source, text, created_at, read_at, read_by_agent_id, approved_at, approved_by, remote_servers(name), agents!remote_instructions_read_by_agent_id_fkey(name)")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  return data;
+}
+export type InstructionRow = Awaited<ReturnType<typeof fetchAllInstructions>>[number];
+
+export const allInstructionsQuery = queryOptions({
+  queryKey: ["remote-instructions", "all"],
+  queryFn: fetchAllInstructions,
+  refetchInterval: 15_000,
+});
 
 async function fetchConversations() {
   const { data, error } = await supabase
